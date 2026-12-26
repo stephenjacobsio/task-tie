@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Icon } from "./icons.jsx";
+import { TagPicker } from "./TagPicker.jsx";
 import { colors, describeDate, priorities, recurrences } from "./model.js";
 
 export const views = [
@@ -380,7 +381,7 @@ export function TaskEditor({ initial, projects, tags = [], onClose, onSave, onDe
             {recurrences.map(value=><option key={value} value={value}>{value === "none" ? "Does not repeat" : value[0].toUpperCase()+value.slice(1)}</option>)}
           </select>
           {draft.recurrence !== "none" && <small className="form-hint">Completing this task will advance its due date.</small>}
-          {tags.length > 0 && <fieldset className="tag-options"><legend>Tags</legend><div className="tag-choice-list">{tags.map(tag=><label className="tag-choice" key={tag.id}><input type="checkbox" checked={draft.tagIds.includes(tag.id)} onChange={e=>field("tagIds",e.target.checked?[...draft.tagIds,tag.id]:draft.tagIds.filter(id=>id!==tag.id))}/>{tag.name}</label>)}</div></fieldset>}
+          <TagPicker tags={tags} selectedIds={draft.tagIds} onChange={ids=>field("tagIds",ids)}/>
           <p className="form-error" role="alert">
             {error}
           </p>
