@@ -21,10 +21,14 @@ def call(method, path, body=None, expected=200):
 
 def run():
     assert call('GET', '/health')['status'] == 'healthy'
+    baseline = call('GET', '/workspace')
+    if baseline['tasks'] or baseline['projects']:
+        raise RuntimeError('Use an empty disposable database for this smoke test; it tests global deletion.')
     name = 'Smoke test ' + uuid.uuid4().hex[:8]
     project = call('POST', '/projects', {'name': name, 'color': 'blue'}, 201)
     pid = project['id']
     tid = None
+    bulk_ids = []
     try:
         call('POST', '/projects', {'name': name.upper(), 'color': 'blue'}, 409)
         call('POST', '/tasks', {'title': ' ', 'priority': 'none'}, 400)
@@ -46,9 +50,26 @@ def run():
         call('DELETE', '/tasks/' + tid, expected=204)
         tid = None
         assert all(t['id'] != created['id'] for t in call('GET', '/workspace')['tasks'])
+        # Two completed tasks in different scopes, one incomplete task, one project:
+        # verify global deletion only removes completed rows and does not delete projects.
+        bulk_project = call('POST', '/projects', {'name': name + ' bulk', 'color': 'blue'}, 201)
+        pid = bulk_project['id']
+        for title, project_id, completed in [('Inbox done', None, True), ('Project done', pid, True), ('Project open', pid, False)]:
+            bulk = call('POST', '/tasks', {'title': title, 'notes': '', 'projectId': project_id, 'due': None, 'priority': 'none', 'completed': completed}, 201)
+            bulk_ids.append(bulk['id'])
+        assert call('DELETE', '/tasks/completed')['deletedCount'] == 2
+        after = call('GET', '/workspace')
+        assert [t['id'] for t in after['tasks']] == [bulk_ids[2]]
+        assert after['projects'][0]['id'] == pid
+        assert call('DELETE', '/tasks/completed')['deletedCount'] == 0
+        call('DELETE', '/tasks/' + bulk_ids[2], expected=204)
+        bulk_ids.clear()
     finally:
         if tid: call('DELETE', '/tasks/' + tid, expected=204)
+        remaining = {t['id'] for t in call('GET', '/workspace')['tasks']}
+        for task_id in bulk_ids:
+            if task_id in remaining: call('DELETE', '/tasks/' + task_id, expected=204)
         if pid: call('DELETE', '/projects/' + pid, expected=204)
-    print('API smoke test passed: project CRUD, uniqueness, task validation, task CRUD/completion, Inbox reassignment.')
+    print('API smoke test passed: project CRUD, uniqueness, task validation, task CRUD/completion, Inbox reassignment, global completed-only deletion, idempotence.')
 
 if __name__ == '__main__': run()

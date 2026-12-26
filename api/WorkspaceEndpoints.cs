@@ -57,6 +57,14 @@ internal static class WorkspaceEndpoints
             if (task is null) return Results.NotFound();
             InputValidation.Apply(task, input); await db.SaveChangesAsync(); return Results.Ok(TaskDto.From(task));
         });
+        // One database statement deletes only rows that are completed when the request executes.
+        api.MapDelete("/tasks/completed", async (TaskTieDb db) =>
+        {
+            var deletedCount = await db.Tasks
+                .Where(task => task.Completed)
+                .ExecuteDeleteAsync();
+            return Results.Ok(new { deletedCount });
+        });
         api.MapDelete("/tasks/{id:guid}", async (Guid id, TaskTieDb db) => {
             var task = await db.Tasks.FindAsync(id);
             if (task is null) return Results.NotFound();

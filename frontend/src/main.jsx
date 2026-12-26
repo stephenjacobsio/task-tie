@@ -5,6 +5,7 @@ import {
   TaskRow,
   TaskEditor,
   ProjectEditor,
+  ClearCompletedDialog,
   Help,
   views,
 } from "./components.jsx";
@@ -72,6 +73,7 @@ function App() {
     name: project?.name || "Inbox",
     description: "Keep the details of this project together.",
   };
+  const completedAcrossWorkspace = tasks.filter((task) => task.completed).length;
   const all = tasksFor(tasks, view, today),
     completed = all.filter((t) => t.completed).length,
     open = all.length - completed,
@@ -95,6 +97,10 @@ function App() {
   const deleteTask = async (id) => {
     await workspace.deleteTask(id);
     setToast("Task deleted");
+  };
+  const clearCompleted = async () => {
+    const deletedCount = await workspace.clearCompleted();
+    setToast(`${deletedCount} completed ${deletedCount === 1 ? "task" : "tasks"} cleared`);
   };
   const saveProject = async (p) => {
     const saved = await workspace.saveProject(p);
@@ -223,14 +229,24 @@ function App() {
                 <h2>
                   Tasks <span>{visible.length}</span>
                 </h2>
-                <button
-                  className="text-button"
-                  aria-pressed={showCompleted}
-                  onClick={() => setShowCompleted((v) => !v)}
-                >
-                  {showCompleted ? "Hide completed" : "Show completed"}
-                  {completed ? ` (${completed})` : ""}
-                </button>
+                <div className="toolbar-actions">
+                  <button
+                    className="text-button"
+                    aria-pressed={showCompleted}
+                    onClick={() => setShowCompleted((v) => !v)}
+                  >
+                    {showCompleted ? "Hide completed" : "Show completed"}
+                    {completed ? ` (${completed})` : ""}
+                  </button>
+                  <button
+                    className="text-button clear-completed"
+                    disabled={completedAcrossWorkspace === 0}
+                    title="Clear completed tasks across the entire workspace"
+                    onClick={() => setModal({ type: "clear-completed" })}
+                  >
+                    Clear all completed{completedAcrossWorkspace > 0 ? ` (${completedAcrossWorkspace})` : ""}
+                  </button>
+                </div>
               </div>
               {visible.length ? (
                 <ul className="task-list">
@@ -300,6 +316,13 @@ function App() {
           onDelete={deleteProject}
         />
       )}{" "}
+      {modal?.type === "clear-completed" && (
+        <ClearCompletedDialog
+          count={completedAcrossWorkspace}
+          onClose={() => setModal(null)}
+          onClear={clearCompleted}
+        />
+      )}
       {modal?.type === "help" && <Help onClose={() => setModal(null)} />}
       <div
         className={`toast${toast ? " visible" : ""}`}

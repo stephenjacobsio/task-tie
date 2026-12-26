@@ -37,6 +37,12 @@ export function useWorkspace() {
       tasks: prev.tasks.filter((t) => t.id !== id),
     }));
   };
+  const clearCompleted = async () => {
+    const { deletedCount } = await api.clearCompleted();
+    // Refresh from the server so other tabs' changes are reflected accurately.
+    await reload();
+    return deletedCount;
+  };
   const saveProject = async (project) => {
     const result = await api.saveProject(project);
     setData((prev) => ({
@@ -63,6 +69,7 @@ export function useWorkspace() {
     reload,
     saveTask,
     deleteTask,
+    clearCompleted,
     saveProject,
     deleteProject,
   };

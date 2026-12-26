@@ -519,6 +519,37 @@ export function ProjectEditor({ initial, onClose, onSave, onDelete }) {
     </Modal>
   );
 }
+export function ClearCompletedDialog({ count, onClose, onClear }) {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  async function confirm() {
+    setPending(true);
+    setError("");
+    try {
+      await onClear();
+      onClose();
+    } catch (error) {
+      setError(error.message || "Unable to clear completed tasks.");
+      setPending(false);
+    }
+  }
+  return (
+    <Modal title="Clear all completed tasks?" onClose={() => !pending && onClose()} compact>
+      <p className="dialog-copy">
+        Permanently delete all {count} completed {count === 1 ? "task" : "tasks"} across your entire workspace, including Inbox and every project. Tasks hidden by the current view are included.
+      </p>
+      <p className="dialog-copy">Incomplete tasks and projects will stay unchanged. This cannot be undone.</p>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <div className="dialog-footer">
+        <button className="secondary" type="button" disabled={pending} onClick={onClose}>Cancel</button>
+        <button className="danger" type="button" disabled={pending} onClick={confirm}>
+          {pending ? "Clearing…" : "Clear all completed"}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
 export function Help({ onClose }) {
   return (
     <Modal title="Your tasks, your workspace" onClose={onClose} compact>

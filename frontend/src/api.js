@@ -32,6 +32,7 @@ export const api = {
       completed: task.completed,
     }),
   deleteTask: (id) => request(`/tasks/${id}`, "DELETE"),
+  clearCompleted: () => request("/tasks/completed", "DELETE"),
   saveProject: (project) =>
     request(
       `/projects${project.id ? `/${project.id}` : ""}`,

@@ -954,3 +954,8 @@ button {
   .theme-toggle { width: 36px; justify-content: center; padding: 5px; }
   .theme-toggle span { display: none; }
 }
+
+.toolbar-actions { display: flex; gap: 4px; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
+.clear-completed:not(:disabled) { color: var(--danger-text); }
+.clear-completed:hover:not(:disabled) { color: var(--danger-text); background: var(--error-bg); }
+@media (max-width: 650px) { .task-toolbar { gap: 10px; } .toolbar-actions { gap: 0; } }

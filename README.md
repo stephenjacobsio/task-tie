@@ -18,6 +18,7 @@ Open **http://localhost:8080**. The PostgreSQL database and API are on the inter
 
 - Inbox, Today (including overdue), Upcoming, All tasks, and custom projects
 - Create, edit, complete, reopen, and delete tasks; optional notes, due dates and priorities
+- Delete individual completed tasks or clear all completed tasks across the workspace with confirmation; incomplete tasks and projects are preserved
 - Add, rename, recolor or remove projects; deleting a project moves its tasks to Inbox
 - Responsive interface, keyboard-accessible editors, `N` shortcut to add tasks
 - Light/dark mode follows your system initially and remembers your explicit choice in the browser
@@ -46,7 +47,7 @@ npm ci
 npm run dev
 ```
 
-Visit http://localhost:5173. Vite proxies API requests to the .NET server. Run `npm test` and `npm run build` in `frontend/`, and `dotnet build api/TaskTie.Api.csproj` in the repo root. With the API running against a disposable development database, run `python3 api/smoke_test.py` to exercise task/project CRUD, validation, and moving tasks back to Inbox on project deletion. Override the default API URL using `TASKTIE_API` if necessary.
+Visit http://localhost:5173. Vite proxies API requests to the .NET server. Run `npm test` and `npm run build` in `frontend/`, and `dotnet build api/TaskTie.Api.csproj` in the repo root. With the API running against a disposable development database, run `python3 api/smoke_test.py` to exercise task/project CRUD, validation, moving tasks back to Inbox on project deletion, and bulk clearing of completed tasks on an empty disposable database. Override the default API URL using `TASKTIE_API` if necessary.
 
 ## License
 
