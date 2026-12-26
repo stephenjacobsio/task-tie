@@ -19,17 +19,17 @@ export function TagPicker({tags,selectedIds,onChange}) {
   },[open]);
   function choose(id){onChange(addTag(selectedIds,id,tags));}
   function remove(id){onChange(removeTag(selectedIds,id));trigger.current?.focus();}
-  return <fieldset className="tag-picker" ref={picker} onBlur={event=>{if(open&&!event.currentTarget.contains(event.relatedTarget))close();}}>
-    <legend>Tags <small>(optional)</small></legend>
-    {tags.length>0?<>
-      {selected.length>0&&<ul className="selected-tag-pills" aria-label="Selected tags">
-        {selected.map(tag=><li key={tag.id}><button type="button" className="selected-tag-pill" style={{"--tag-hue":tagHue(tag.id)}} aria-label={`Remove ${tag.name} tag`} onClick={()=>remove(tag.id)}><Icon name="tag" size={13}/><span>{tag.name}</span><span className="pill-remove"><Icon name="close" size={12}/></span></button></li>)}
-      </ul>}
-      <button ref={trigger} type="button" className="tag-trigger" aria-label="Add tags" aria-expanded={open} aria-controls={open?listId:undefined} aria-haspopup="listbox" onClick={()=>open?close(true):setOpen(true)} onKeyDown={event=>{
-        if(!open&&(event.key==="ArrowDown"||event.key==="ArrowUp")){event.preventDefault();setOpen(true);}
-        else if(open&&event.key==="Escape"){event.preventDefault();event.stopPropagation();close(true);}
-      }}><Icon name="tag" size={17}/><span>{selectedIds.length>=30?"30 tags maximum":options.length?"Add tags":"All tags added"}</span><Icon name="chevronDown" size={15}/></button>
-      {open&&<TagDropdown tags={selectedIds.length<30?options:[]} listId={listId} onChoose={choose} onDismiss={()=>close(true)} emptyMessage={selectedIds.length>=30?"You can add up to 30 tags.":"All available tags have been added."}/>}
-    </>:<p className="form-hint">Create tags in the Tags screen to add them here.</p>}
-  </fieldset>;
+  const limitReached=selectedIds.length>=30;
+  const emptyTitle=limitReached?"Tag limit reached":tags.length?"All tags added":"No labels yet";
+  const emptyMessage=limitReached?"You can add up to 30 tags.":tags.length?"Remove a label to make it available again.":"Create a label from Tags in the sidebar.";
+  return <div className="tag-picker" role="group" aria-label="Task tags" ref={picker} onBlur={event=>{if(open&&!event.currentTarget.contains(event.relatedTarget))close();}}>
+    <button ref={trigger} type="button" className="tag-trigger" aria-label="Add tags" aria-expanded={open} aria-controls={open?listId:undefined} aria-haspopup="listbox" onClick={()=>open?close(true):setOpen(true)} onKeyDown={event=>{
+      if(!open&&(event.key==="ArrowDown"||event.key==="ArrowUp")){event.preventDefault();setOpen(true);}
+      else if(open&&event.key==="Escape"){event.preventDefault();event.stopPropagation();close(true);}
+    }}><Icon name="tag" size={15}/><span>Tags</span><Icon name="chevronDown" size={12}/></button>
+    {selected.length>0&&<ul className="selected-tag-pills" aria-label="Selected tags">
+      {selected.map(tag=><li key={tag.id}><button type="button" className="selected-tag-pill" style={{"--tag-hue":tagHue(tag.id)}} aria-label={`Remove ${tag.name} tag`} onClick={()=>remove(tag.id)}><Icon name="tag" size={12}/><span>{tag.name}</span><span className="pill-remove"><Icon name="close" size={11}/></span></button></li>)}
+    </ul>}
+    {open&&<TagDropdown tags={limitReached?[]:options} listId={listId} onChoose={choose} onDismiss={()=>close(true)} emptyTitle={emptyTitle} emptyMessage={emptyMessage}/>}
+  </div>;
 }

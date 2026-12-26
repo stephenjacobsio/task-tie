@@ -1051,20 +1051,23 @@ button {
 .tag-chip { background:var(--sidebar); color:var(--secondary-text); border:1px solid var(--border); border-radius:5px; padding:2px 6px; font-size:11px; }
 .tag-chip svg,.selected-tag-pill>svg,.tag-dropdown-options li>svg:first-child { color:hsl(var(--tag-hue) 55% 42%); }
 :root[data-theme="dark"] .tag-chip svg,:root[data-theme="dark"] .selected-tag-pill>svg,:root[data-theme="dark"] .tag-dropdown-options li>svg:first-child { color:hsl(var(--tag-hue) 72% 73%); }
-.tag-picker { margin-top:14px; min-width:0; }
-.tag-picker legend small { color:var(--muted); font-weight:400; }
-.selected-tag-pills { display:flex; flex-wrap:wrap; gap:5px; list-style:none; padding:0; margin:4px 0 9px; }
-.selected-tag-pills li { min-width:0; max-width:100%; }
-.selected-tag-pill { display:inline-flex; align-items:center; gap:5px; max-width:100%; padding:4px 6px 4px 8px; background:var(--sidebar); color:var(--secondary-text); border:1px solid var(--border); border-radius:7px; font-size:12px; font-weight:550; }
+.tag-picker { position:relative; display:flex; align-items:center; flex-wrap:wrap; gap:6px; min-width:0; margin:17px 0 3px; }
+.selected-tag-pills { display:contents; list-style:none; padding:0; margin:0; }
+.selected-tag-pills li { min-width:0; max-width:100%; display:flex; }
+.selected-tag-pill { display:inline-flex; align-items:center; gap:4px; max-width:100%; padding:3px 4px 3px 6px; background:var(--sidebar); color:var(--secondary-text); border:1px solid var(--border); border-radius:5px; font-size:12px; font-weight:550; min-height:27px; }
 .selected-tag-pill>span:not(.pill-remove) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .selected-tag-pill svg { flex:none; }
 .pill-remove { display:grid; place-items:center; border-radius:4px; padding:2px; color:var(--quiet-text); }
 .selected-tag-pill:hover { background:var(--hover); }
 .selected-tag-pill:hover .pill-remove { color:var(--text); }
-.tag-trigger { width:100%; min-height:40px; display:flex; align-items:center; gap:9px; padding:9px 11px; border:1px solid var(--control-border); border-radius:8px; background:var(--control); color:var(--muted); font-size:13px; text-align:left; }
-.tag-trigger span { flex:1; }
+.tag-trigger { display:inline-flex; align-items:center; gap:5px; padding:6px 8px; border:1px solid var(--control-border); border-radius:6px; background:transparent; color:var(--muted); font-size:12px; font-weight:550; min-height:30px; }
 .tag-trigger:hover,.tag-trigger[aria-expanded="true"] { background:var(--hover); color:var(--text); }
 .tag-trigger[aria-expanded="true"] svg:last-child { transform:rotate(180deg); }
+.tag-picker .tag-dropdown { position:absolute; bottom:calc(100% + 5px); left:0; width:min(254px, 100%); min-width:min(220px,100%); z-index:20; }
+.empty-tag-dropdown { display:flex; align-items:center; gap:10px; padding:13px 12px; }
+.empty-tag-dropdown strong { font-size:13px; color:var(--text); font-weight:650; }
+.empty-tag-dropdown p { font-size:12px; color:var(--muted); margin:4px 0 0; line-height:1.4; }
+.empty-tag-icon { display:grid; place-items:center; width:32px; height:32px; flex:none; background:var(--sidebar); border:1px solid var(--border); border-radius:7px; color:var(--quiet-text); }
 .tag-dropdown { margin-top:5px; border:1px solid var(--control-border); border-radius:9px; background:var(--surface); box-shadow:0 8px 23px var(--shadow); overflow:hidden; }
 .tag-dropdown-search { padding:7px 10px; display:flex; align-items:center; gap:7px; color:var(--quiet-text); border-bottom:1px solid var(--border); }
 .tag-dropdown-search input, .modal .tag-dropdown-search input { border:0; border-radius:5px; padding:6px 2px; width:100%; background:transparent; color:var(--text); font-size:13px; }
@@ -1079,7 +1082,6 @@ button {
 .tag-dropdown-options li.active-tag-option { background:var(--hover); }
 .tag-dropdown-options li.active-tag-option>svg:last-child { opacity:1; }
 .tag-dropdown-empty { font-size:12px; color:var(--muted); margin:0; padding:12px; }
-.tag-picker .form-hint { margin:3px 0 0; }
 
 .form-hint { color:var(--muted); display:block; margin-top:5px; }
 .tag-manager-header { display:flex; justify-content:space-between; align-items:center; gap:12px; padding-bottom:16px; border-bottom:1px solid var(--border); }
