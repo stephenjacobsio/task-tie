@@ -18,6 +18,7 @@ function CalendarTask({ task, onEdit, onToggle, busy }) {
       <button className="calendar-task-title" title={task.title} aria-label={`Edit ${task.title}`} onClick={() => onEdit(task)}>
         {task.title}
       </button>
+      {task.recurrence && task.recurrence !== "none" && <span className="calendar-repeat" title={`Repeats ${task.recurrence}`} aria-label={`Repeats ${task.recurrence}`}><Icon name="repeat" size={13}/></span>}
       {task.priority !== "none" && <span className={`priority ${task.priority}`} title={`${task.priority} priority`} aria-label={`${task.priority} priority`}><Icon name="flag" size={13} /></span>}
     </div>
   );

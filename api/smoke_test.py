@@ -3,6 +3,8 @@ from datetime import date, timedelta
 import http.cookiejar
 import json
 import os
+from pathlib import Path
+import subprocess
 import urllib.error
 import urllib.request
 import uuid
@@ -97,23 +99,34 @@ def run():
     a.call("PUT", "/tags/" + tag["id"], {"name":"Renamed"})
     a.call("POST", "/tasks", {**done, "tagIds":[other_tag["id"]]}, expected=400)
     today = date.today()
-    recurring = {**done, "completed":False, "tagIds":[tag["id"]], "recurrence":"weekly", "due":str(today-timedelta(days=8))}
+    recurring_project = a.call("POST", "/projects", {"name":"Recurring tasks","color":"purple"}, expected=201)
+    recurring = {**done, "projectId":recurring_project["id"], "completed":False, "tagIds":[tag["id"]], "recurrence":"weekly", "due":str(today-timedelta(days=8))}
     a.call("POST", "/tasks", {**recurring,"due":None}, expected=400)
     repeated = a.call("POST", "/tasks", recurring, expected=201)
     assert repeated["tagIds"] == [tag["id"]]
     rid = repeated["id"]
+    # Month-end clamps to the final day in the next month.
+    jan31 = date(today.year + 1, 1, 31)
+    monthly = a.call("POST", "/tasks", {**recurring,"recurrence":"monthly","due":str(jan31)}, expected=201)
+    feb_last = date(jan31.year,3,1)-timedelta(days=1)
+    daily = a.call("POST", "/tasks", {**recurring,"recurrence":"daily","due":str(today-timedelta(days=45))}, expected=201)
+    before = a.call("GET", "/workspace")["tasks"]
     completion = {"expectedDue": repeated["due"], "today":str(today)}
     b.call("POST", "/tasks/" + rid + "/complete", completion, expected=404)
     next_task = a.call("POST", "/tasks/" + rid + "/complete", completion)
     assert next_task["due"] == str(today+timedelta(days=6)) and not next_task["completed"] and next_task["tagIds"] == [tag["id"]]
     assert a.call("POST", "/tasks/" + rid + "/complete", completion)["due"] == next_task["due"]
-    # Monthly end-of-month clamps Feb 31 to its final day. Choose future January.
-    jan31 = date(today.year + 1, 1, 31)
-    monthly = a.call("POST", "/tasks", {**recurring,"recurrence":"monthly","due":str(jan31)}, expected=201)
-    feb_last = date(jan31.year,3,1)-timedelta(days=1)
     assert a.call("POST", "/tasks/" + monthly["id"] + "/complete", {"expectedDue":str(jan31),"today":str(today)})["due"] == str(feb_last)
-    daily = a.call("POST", "/tasks", {**recurring,"recurrence":"daily","due":str(today-timedelta(days=45))}, expected=201)
     assert a.call("POST", "/tasks/" + daily["id"] + "/complete", {"expectedDue":daily["due"],"today":str(today)})["due"] == str(today+timedelta(days=1))
+    after = a.call("GET", "/workspace")["tasks"]
+    reloaded = a.call("GET", "/workspace")["tasks"]
+    expected = {repeated["id"]:str(today+timedelta(days=6)), monthly["id"]:str(feb_last), daily["id"]:str(today+timedelta(days=1))}
+    # Cross-layer verification uses the real API response, not fabricated fixtures.
+    # Run the exact React Calendar grouping/date grid against it in two time zones.
+    verification = {"before":before,"after":after,"reloaded":reloaded,"expected":expected}
+    for timezone in ("America/Los_Angeles", "Pacific/Auckland"):
+        subprocess.run(["node", str(Path(__file__).with_name("calendar_check.mjs"))],
+                       input=json.dumps(verification), text=True, check=True, env={**os.environ,"TZ":timezone})
     assert a.call("DELETE", "/tasks/completed")["deletedCount"] == 0
     a.call("DELETE", "/tags/" + tag["id"], expected=204)
     assert all(not t["tagIds"] for t in a.call("GET", "/workspace")["tasks"])

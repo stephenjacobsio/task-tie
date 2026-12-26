@@ -1090,3 +1090,5 @@ button {
 .tag-manager-row { display:flex; justify-content:space-between; align-items:center; gap:10px; border-bottom:1px solid var(--subtle-border); padding:12px 0; }
 .tag-manager-row .task-name { display:flex; align-items:center; gap:8px; }
 .tag-manager-row small { color:var(--muted); }
+
+.calendar-repeat { display:inline-flex; align-items:center; flex:none; color:var(--accent-text); }
