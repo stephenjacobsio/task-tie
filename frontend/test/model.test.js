@@ -4,6 +4,7 @@ import {
   matchesView,
   tasksFor,
   taskDefaults,
+  taskEditorDraft,
   describeDate,
   localDate,
 } from "../src/model.js";
@@ -91,4 +92,26 @@ test("Tag filter includes only assigned tasks, and clears without changing data"
   assert.deepEqual(filterByTag(tasks,"work").map(t=>t.id), ["a"]);
   assert.deepEqual(filterByTag(tasks,"urgent").map(t=>t.id), ["a","b"]);
   assert.deepEqual(filterByTag(tasks,""), tasks);
+});
+
+test("Every new task view starts with no tag selections",()=>{
+  for(const view of ["inbox","today","upcoming","all","calendar","tags","project-id"]){
+    const draft=taskDefaults(view,today);
+    assert.deepEqual(draft.tagIds,[],view);
+    assert.deepEqual(taskEditorDraft({...draft,tagIds:["work"]}).tagIds,[],view);
+  }
+  const dated=taskDefaults("calendar",today,"2026-12-31");
+  assert.equal(dated.due,"2026-12-31");
+  assert.deepEqual(dated.tagIds,[]);
+});
+test("New editor drafts are independent and existing tasks keep selected tags",()=>{
+  const first=taskEditorDraft(taskDefaults("today",today));
+  first.tagIds.push("work");
+  assert.deepEqual(taskEditorDraft(taskDefaults("today",today)).tagIds,[]);
+  const existing={id:"task",tagIds:["work"],recurrence:"weekly",due:today};
+  const edit=taskEditorDraft(existing);
+  assert.deepEqual(edit.tagIds,["work"]);
+  assert.equal(edit.recurrence,"weekly");
+  edit.tagIds.push("urgent");
+  assert.deepEqual(existing.tagIds,["work"]);
 });

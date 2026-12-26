@@ -32,11 +32,11 @@ export function tasksFor(tasks, view, today = localDate()) {
         String(a.createdAt).localeCompare(String(b.createdAt)),
     );
 }
-export function taskDefaults(view, today = localDate()) {
+export function taskDefaults(view, today = localDate(), due = undefined) {
   return {
     title: "",
     notes: "",
-    due: ["today", "calendar"].includes(view) ? today : "",
+    due: due ?? (["today", "calendar"].includes(view) ? today : ""),
     projectId: ["all", "inbox", "today", "upcoming", "calendar", "tags"].includes(view) ? "" : view,
     priority: "none",
     completed: false,
@@ -52,4 +52,17 @@ export function describeDate(date, today = localDate()) {
     day: "numeric",
     ...(date.slice(0, 4) !== today.slice(0, 4) ? { year: "numeric" } : {}),
   });
+}
+
+export function taskEditorDraft(initial) {
+  return {
+    ...initial,
+    projectId: initial.projectId || "",
+    due: initial.due || "",
+    notes: initial.notes || "",
+    // New tasks never inherit a filter or previously opened task's tags.
+    // Existing tasks retain their persisted associations.
+    tagIds: initial.id ? [...(initial.tagIds || [])] : [],
+    recurrence: initial.recurrence || "none",
+  };
 }

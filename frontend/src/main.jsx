@@ -55,7 +55,7 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
     setMobileOpen(false);
   };
   const openTask = (task) =>
-    setModal({ type: "task", data: task || {...taskDefaults(view, today), tagIds: tagFilter ? [tagFilter] : []} });
+    setModal({ type: "task", data: task || taskDefaults(view, today) });
   useEffect(() => {
     function key(e) {
       if (
@@ -74,7 +74,7 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
     }
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
-  }, [modal, view, today, error, loading, tagFilter]);
+  }, [modal, view, today, error, loading]);
   const counts = Object.fromEntries(
     [...views.map((v) => v.id), ...projects.map((p) => p.id)].map((id) => [
       id,
@@ -228,7 +228,7 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
               projects={projects}
               tags={tags}
               today={today}
-              onAdd={(due) => openTask({ ...taskDefaults("calendar", today), due, tagIds: tagFilter ? [tagFilter] : [] })}
+              onAdd={(due) => openTask(taskDefaults("calendar", today, due))}
               onEdit={openTask}
               onToggle={toggle}
               busy={busy}

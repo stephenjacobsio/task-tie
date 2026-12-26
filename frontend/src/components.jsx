@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Icon } from "./icons.jsx";
 import { TagPicker } from "./TagPicker.jsx";
 import { tagHue } from "./tagSelection.js";
-import { colors, describeDate, priorities, recurrences } from "./model.js";
+import { colors, describeDate, priorities, recurrences, taskEditorDraft } from "./model.js";
 
 export const views = [
   {
@@ -246,14 +246,7 @@ export function Modal({ title, onClose, children, compact = false }) {
   );
 }
 export function TaskEditor({ initial, projects, tags = [], onClose, onSave, onDelete }) {
-  const [draft, setDraft] = useState({
-    ...initial,
-    projectId: initial.projectId || "",
-    due: initial.due || "",
-    notes: initial.notes || "",
-    tagIds: initial.tagIds || [],
-    recurrence: initial.recurrence || "none",
-  });
+  const [draft, setDraft] = useState(() => taskEditorDraft(initial));
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [confirm, setConfirm] = useState(false);
