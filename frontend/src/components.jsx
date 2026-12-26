@@ -148,15 +148,17 @@ export function TaskRow({
   onEdit,
   busy,
 }) {
-  const overdue = task.due && task.due < today && !task.completed;
+  const displayDue = task.occurrenceDate || task.due;
+  const overdue = displayDue && displayDue < today && !task.completed && !task.projected;
   return (
     <li className={`task-row${task.completed ? " completed" : ""}`}>
       <button
         className={`completion ${task.completed ? "checked" : ""}`}
-        aria-label={`${task.completed ? "Reopen" : "Complete"} ${task.title}`}
+        aria-label={task.projected ? `Projected repeat of ${task.title}; complete the current occurrence first` : `${task.completed ? "Reopen" : "Complete"} ${task.title}`}
         aria-pressed={task.completed}
-        disabled={busy}
-        onClick={() => onToggle(task)}
+        disabled={busy || task.projected}
+        title={task.projected ? "Future occurrence — complete the current occurrence first" : undefined}
+        onClick={() => !task.projected && onToggle(task)}
       >
         {task.completed && <Icon name="check" size={15} />}
       </button>
@@ -168,11 +170,11 @@ export function TaskRow({
         <span className="task-name">{task.title}</span>
         {task.notes && <small className="task-notes">{task.notes}</small>}
         <span className="task-meta">
-          {task.due && (
+          {displayDue && (
             <span className={`due ${overdue ? "overdue" : ""}`}>
               <Icon name="today" size={14} />
               {overdue ? "Overdue · " : ""}
-              {describeDate(task.due, today)}
+              {describeDate(displayDue, today)}
             </span>
           )}
           {showProject && (
@@ -187,6 +189,7 @@ export function TaskRow({
             </span>
           )}
           {task.recurrence && task.recurrence !== "none" && <span className="task-repeat"><Icon name="repeat" size={14}/>{task.recurrence}</span>}
+          {task.projected && <span className="projected-label">Projected repeat</span>}
           {tags.filter(tag => (task.tagIds || []).includes(tag.id)).map(tag => <span className="tag-chip" style={{"--tag-hue":tagHue(tag.id)}} key={tag.id}><Icon name="tag" size={12}/>{tag.name}</span>)}
           {task.priority !== "none" && (
             <span className={`priority ${task.priority}`}>

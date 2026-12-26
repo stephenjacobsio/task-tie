@@ -42,3 +42,61 @@ test("Calendar view includes dated tasks and add defaults to Inbox, not a fake p
   assert.equal(defaults.due,"2026-12-25");
   assert.equal(defaults.projectId, "");
 });
+
+import {calendarOccurrencesByDate, occurrenceDates} from "../src/calendar.js";
+const repeating=(id,due,recurrence)=>({id,due,recurrence,completed:false,priority:"none",createdAt:"1",tagIds:["work"],projectId:"p"});
+
+test("Daily repeats appear every visible day starting at the actual due date",()=>{
+  const task=repeating("d","2026-12-29","daily");
+  const days=monthDays("2026-12");
+  const grouped=calendarOccurrencesByDate([task],days[0].date,days.at(-1).date);
+  for(const day of days) {
+    const values=grouped.get(day.date)||[];
+    assert.equal(values.length,day.date>=task.due?1:0,day.date);
+    if(values.length) {
+      assert.equal(values[0].projected,day.date!==task.due);
+      assert.equal(values[0].due,task.due);
+      assert.equal(values[0].occurrenceDate,day.date);
+    }
+  }
+  assert.deepEqual(task,repeating("d","2026-12-29","daily"));
+});
+
+test("Weekly projections maintain the weekday across months and daylight saving",()=>{
+  const task=repeating("w","2027-02-28","weekly");
+  assert.deepEqual(occurrenceDates(task,"2027-03-01","2027-04-06"),[
+    "2027-03-07","2027-03-14","2027-03-21","2027-03-28","2027-04-04"
+  ]);
+});
+
+test("Monthly projections match successive month-end clamping including leap years",()=>{
+  assert.deepEqual(occurrenceDates(repeating("m","2027-01-31","monthly"),"2027-01-01","2027-04-30"),[
+    "2027-01-31","2027-02-28","2027-03-28","2027-04-28"
+  ]);
+  assert.deepEqual(occurrenceDates(repeating("m","2028-01-31","monthly"),"2028-02-01","2028-04-30"),[
+    "2028-02-29","2028-03-29","2028-04-29"
+  ]);
+  assert.deepEqual(occurrenceDates(repeating("m","2027-01-15","monthly"),"2027-03-01","2027-04-30"),["2027-03-15","2027-04-15"]);
+});
+
+test("Very overdue repeat series jump into the grid without generating old records",()=>{
+  const daily=repeating("old","1900-01-01","daily");
+  assert.equal(occurrenceDates(daily,"2026-12-01","2026-12-31").length,31);
+  const monthly=repeating("oldm","1900-01-31","monthly");
+  assert.deepEqual(occurrenceDates(monthly,"2026-12-01","2027-01-31"),["2026-12-28","2027-01-28"]);
+});
+
+test("Only actual occurrence is completable; advancing moves the next real date and retains forecasts",()=>{
+  const task=repeating("r","2026-12-25","daily");
+  const ordinary={...repeating("n","2026-12-25","none"),completed:true};
+  const completedRepeat={...repeating("c","2026-12-25","daily"),completed:true};
+  const first=calendarOccurrencesByDate([task,ordinary,completedRepeat],"2026-12-25","2026-12-28");
+  assert.equal(first.get("2026-12-25").find(t=>t.id==="r").projected,false);
+  assert.deepEqual(first.get("2026-12-26").map(t=>[t.id,t.projected]),[["r",true]]);
+  const next=calendarOccurrencesByDate([{...task,due:"2026-12-26"},ordinary,completedRepeat],"2026-12-25","2026-12-28");
+  assert.equal(next.get("2026-12-25").some(t=>t.id==="r"),false);
+  assert.equal(next.get("2026-12-26")[0].projected,false);
+  assert.equal(next.get("2026-12-27")[0].projected,true);
+  assert.equal(next.get("2026-12-27")[0].projectId,"p");
+  assert.deepEqual(next.get("2026-12-27")[0].tagIds,["work"]);
+});

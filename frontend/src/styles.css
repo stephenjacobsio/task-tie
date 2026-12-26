@@ -1092,3 +1092,10 @@ button {
 .tag-manager-row small { color:var(--muted); }
 
 .calendar-repeat { display:inline-flex; align-items:center; flex:none; color:var(--accent-text); }
+
+.calendar-task.projected-occurrence { background:transparent; border-style:dashed; border-color:var(--control-border); }
+.calendar-task.projected-occurrence .calendar-task-title { color:var(--nav-text); }
+.calendar-task.projected-occurrence .calendar-check { border-style:dashed; }
+.calendar-repeat-legend { display:flex; align-items:center; gap:6px; color:var(--muted); font-size:12px; line-height:1.4; margin:10px 0 16px; }
+.calendar-repeat-legend svg { flex:none; color:var(--accent-text); }
+.projected-label { color:var(--muted); font-size:11px; font-style:italic; }
