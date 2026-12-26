@@ -1,0 +1,52 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { api } from "../src/api.js";
+
+test("Bulk clear uses the workspace-wide completed-only DELETE endpoint", async (context) => {
+  const fetch = context.mock.method(globalThis, "fetch", async () =>
+    new Response(JSON.stringify({ deletedCount: 2 }), { status: 200 }),
+  );
+  assert.deepEqual(await api.clearCompleted(), { deletedCount: 2 });
+  assert.deepEqual(fetch.mock.calls[0].arguments, ["/api/tasks/completed", { method: "DELETE", headers: {}, credentials: "same-origin" }]);
+});
+
+test("Individual deletion remains separate and bulk errors are reported", async (context) => {
+  const fetch = context.mock.method(globalThis, "fetch", async (url) =>
+    url.endsWith("/completed")
+      ? new Response(JSON.stringify({ error: "Unable to clear" }), { status: 500 })
+      : new Response(null, { status: 204 }),
+  );
+  assert.equal(await api.deleteTask("example-id"), null);
+  assert.deepEqual(fetch.mock.calls[0].arguments, ["/api/tasks/example-id", { method: "DELETE", headers: {}, credentials: "same-origin" }]);
+  await assert.rejects(api.clearCompleted(), /Unable to clear/);
+});
+
+test("Session token is attached to authenticated mutations and cleared on logout", async (context) => {
+  const fetch = context.mock.method(globalThis, "fetch", async (url) =>
+    url.endsWith("/session") ? new Response(JSON.stringify({user: null, csrfToken: "test-token"})) :
+    new Response(null, { status: 204 }));
+  await api.session();
+  await api.login({email:"test@example.invalid",password:"test-only-password"});
+  assert.equal(fetch.mock.calls[1].arguments[1].headers["X-CSRF-TOKEN"], "test-token");
+  await api.logout();
+  await api.deleteTask("id");
+  assert.deepEqual(fetch.mock.calls[3].arguments[1].headers, {});
+});
+
+test("Only a rejected authentication CSRF token retries once with a fresh token", async (context) => {
+  let authCalls=0;
+  const fetch=context.mock.method(globalThis,"fetch",async(url)=>{
+    if(url.endsWith("/session")) return new Response(JSON.stringify({user:null,csrfToken:"fresh"}));
+    if(++authCalls===1) return new Response(JSON.stringify({code:"csrf_invalid",error:"Expired token"}),{status:400});
+    return new Response(JSON.stringify({id:"test",email:"qa@example.invalid"}));
+  });
+  await api.register({email:"qa@example.invalid",password:"test-only-password"});
+  assert.equal(authCalls,2);
+  assert.equal(fetch.mock.calls[2].arguments[1].headers["X-CSRF-TOKEN"],"fresh");
+  await api.session();
+});
+test("Ordinary registration errors do not retry or discard the response", async (context)=>{
+  const fetch=context.mock.method(globalThis,"fetch",async()=>new Response(JSON.stringify({error:"Unable to create account."}),{status:400}));
+  await assert.rejects(api.register({email:"qa@example.invalid",password:"test-only-password"}),/Unable to create account/);
+  assert.equal(fetch.mock.calls.length,1);
+});

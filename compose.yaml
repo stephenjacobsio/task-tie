@@ -1,0 +1,40 @@
+services:
+  database:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: tasktie
+      POSTGRES_USER: tasktie
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tasktie_local_dev}
+    volumes:
+      - tasktie_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tasktie -d tasktie"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  api:
+    build: ./api
+    environment:
+      ConnectionStrings__TaskTie: Host=database;Database=tasktie;Username=tasktie;Password=${POSTGRES_PASSWORD:-tasktie_local_dev}
+      Authentication__AllowInsecureLocalCookies: "true"
+      Authentication__KeysPath: /app/keys
+    volumes:
+      - tasktie_keys:/app/keys
+    depends_on:
+      database:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/api/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${TASKTIE_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+volumes:
+  tasktie_data:
+  tasktie_keys:

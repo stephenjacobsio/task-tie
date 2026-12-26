@@ -1,0 +1,45 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace TaskTie.Api;
+
+internal static class SchemaUpgrade
+{
+    // The original local-only MVP used EnsureCreated without EF migrations.
+    // Upgrade that schema in place. Legacy rows intentionally receive no owner.
+    // The transaction is idempotent; no task/project data is deleted or claimed.
+    public static async Task InitializeAsync(TaskTieDb db)
+    {
+        await db.Database.EnsureCreatedAsync();
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS "Accounts" (
+                "Id" uuid PRIMARY KEY,
+                "Email" character varying(254) NOT NULL,
+                "EmailKey" character varying(254) NOT NULL,
+                "PasswordHash" text NOT NULL,
+                "CreatedAt" timestamp with time zone NOT NULL
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS "IX_Accounts_EmailKey" ON "Accounts" ("EmailKey");
+            ALTER TABLE "Projects" ADD COLUMN IF NOT EXISTS "OwnerId" uuid NULL REFERENCES "Accounts" ("Id") ON DELETE RESTRICT;
+            ALTER TABLE "Tasks" ADD COLUMN IF NOT EXISTS "OwnerId" uuid NULL REFERENCES "Accounts" ("Id") ON DELETE RESTRICT;
+            DROP INDEX IF EXISTS "IX_Projects_NameKey";
+            CREATE UNIQUE INDEX IF NOT EXISTS "IX_Projects_OwnerId_NameKey" ON "Projects" ("OwnerId", "NameKey");
+            CREATE INDEX IF NOT EXISTS "IX_Tasks_OwnerId" ON "Tasks" ("OwnerId");
+            ALTER TABLE "Tasks" ADD COLUMN IF NOT EXISTS "Recurrence" character varying(10) NOT NULL DEFAULT 'none';
+            CREATE TABLE IF NOT EXISTS "Tags" (
+                "Id" uuid PRIMARY KEY,
+                "OwnerId" uuid NOT NULL REFERENCES "Accounts" ("Id") ON DELETE RESTRICT,
+                "Name" character varying(40) NOT NULL,
+                "NameKey" character varying(40) NOT NULL
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS "IX_Tags_OwnerId_NameKey" ON "Tags" ("OwnerId", "NameKey");
+            CREATE TABLE IF NOT EXISTS "TaskTags" (
+                "TaskId" uuid NOT NULL REFERENCES "Tasks" ("Id") ON DELETE CASCADE,
+                "TagId" uuid NOT NULL REFERENCES "Tags" ("Id") ON DELETE CASCADE,
+                PRIMARY KEY ("TaskId", "TagId")
+            );
+            CREATE INDEX IF NOT EXISTS "IX_TaskTags_TagId" ON "TaskTags" ("TagId");
+            """);
+        await transaction.CommitAsync();
+    }
+}
