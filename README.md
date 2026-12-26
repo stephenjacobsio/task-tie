@@ -16,7 +16,8 @@ Open **http://localhost:8080**. The PostgreSQL database and API are on the inter
 
 ## Features
 
-- Inbox, Today (including overdue), Upcoming, All tasks, and custom projects
+- Inbox, Today (including overdue), Upcoming, All tasks, Calendar month view, and custom projects
+- Navigate months, view tasks by due date, select days, and add date-prefilled tasks directly from the calendar
 - Create, edit, complete, reopen, and delete tasks; optional notes, due dates and priorities
 - Delete individual completed tasks or clear all completed tasks across the workspace with confirmation; incomplete tasks and projects are preserved
 - Add, rename, recolor or remove projects; deleting a project moves its tasks to Inbox

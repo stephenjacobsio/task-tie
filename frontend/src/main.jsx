@@ -10,6 +10,7 @@ import {
   views,
 } from "./components.jsx";
 import { Icon } from "./icons.jsx";
+import { CalendarView } from "./CalendarView.jsx";
 import { localDate, matchesView, tasksFor, taskDefaults } from "./model.js";
 import { useWorkspace } from "./useWorkspace.js";
 import { useTheme } from "./useTheme.js";
@@ -161,7 +162,7 @@ function App() {
             </button>
           </div>
         </header>
-        <section className="content" aria-labelledby="view-title">
+        <section className={`content${view === "calendar" ? " calendar-content" : ""}`} aria-labelledby="view-title">
           <div className="view-heading">
             <div>
               <span className="eyebrow">
@@ -204,6 +205,16 @@ function App() {
             <p className="loading" role="status">
               Loading your workspace…
             </p>
+          ) : view === "calendar" ? (
+            <CalendarView
+              tasks={tasks}
+              projects={projects}
+              today={today}
+              onAdd={(due) => openTask({ ...taskDefaults("calendar", today), due })}
+              onEdit={openTask}
+              onToggle={toggle}
+              busy={busy}
+            />
           ) : (
             <>
               <div className="summary">

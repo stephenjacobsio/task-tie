@@ -27,6 +27,12 @@ export const views = [
     icon: "all",
     description: "Everything you are working on, in one place.",
   },
+  {
+    id: "calendar",
+    name: "Calendar",
+    icon: "calendar",
+    description: "See your scheduled tasks and plan your month.",
+  },
 ];
 export function Sidebar({
   view,
@@ -536,7 +542,7 @@ export function ClearCompletedDialog({ count, onClose, onClear }) {
   return (
     <Modal title="Clear all completed tasks?" onClose={() => !pending && onClose()} compact>
       <p className="dialog-copy">
-        Permanently delete all {count} completed {count === 1 ? "task" : "tasks"} across your entire workspace, including Inbox and every project. Tasks hidden by the current view are included.
+        Permanently delete {count === 1 ? "the 1 completed task" : `all ${count} completed tasks`} across your entire workspace, including Inbox and every project. Tasks hidden by the current view are included.
       </p>
       <p className="dialog-copy">Incomplete tasks and projects will stay unchanged. This cannot be undone.</p>
       {error && <p className="form-error" role="alert">{error}</p>}

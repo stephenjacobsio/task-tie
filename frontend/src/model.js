@@ -11,6 +11,7 @@ export function localDate(d = new Date()) {
 }
 export function matchesView(task, view, today = localDate()) {
   if (view === "all") return true;
+  if (view === "calendar") return !!task.due;
   if (view === "today") return !!task.due && task.due <= today;
   if (view === "upcoming") return !!task.due && task.due > today;
   if (view === "inbox") return !task.projectId;
@@ -31,8 +32,8 @@ export function taskDefaults(view, today = localDate()) {
   return {
     title: "",
     notes: "",
-    due: view === "today" ? today : "",
-    projectId: ["all", "inbox", "today", "upcoming"].includes(view) ? "" : view,
+    due: ["today", "calendar"].includes(view) ? today : "",
+    projectId: ["all", "inbox", "today", "upcoming", "calendar"].includes(view) ? "" : view,
     priority: "none",
     completed: false,
   };

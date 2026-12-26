@@ -18,6 +18,9 @@ const paths = {
       <path d="M7 3v4M17 3v4M3 10h18M8 14h2m4 0h2m-8 3h2" />
     </>
   ),
+  calendar: <><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4M17 3v4M3 10h18M8 14h2m4 0h2m-8 3h2m4 0h2"/></>,
+  chevronLeft: <path d="m15 5-7 7 7 7" />,
+  chevronRight: <path d="m9 5 7 7-7 7" />,
   all: (
     <>
       <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />
