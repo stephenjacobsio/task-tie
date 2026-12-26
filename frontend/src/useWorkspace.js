@@ -1,0 +1,69 @@
+import { useCallback, useEffect, useState } from "react";
+import { api } from "./api.js";
+export function useWorkspace() {
+  const [data, setData] = useState({ projects: [], tasks: [] });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const reload = useCallback(async () => {
+    setLoading(true);
+    try {
+      setData(await api.workspace());
+      setError("");
+    } catch {
+      setError(
+        "Could not connect to TaskTie. Check that the API and database are running, then retry.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+  const saveTask = async (task) => {
+    const result = await api.saveTask(task);
+    setData((prev) => ({
+      ...prev,
+      tasks: task.id
+        ? prev.tasks.map((t) => (t.id === task.id ? result : t))
+        : [...prev.tasks, result],
+    }));
+    return result;
+  };
+  const deleteTask = async (id) => {
+    await api.deleteTask(id);
+    setData((prev) => ({
+      ...prev,
+      tasks: prev.tasks.filter((t) => t.id !== id),
+    }));
+  };
+  const saveProject = async (project) => {
+    const result = await api.saveProject(project);
+    setData((prev) => ({
+      ...prev,
+      projects: project.id
+        ? prev.projects.map((p) => (p.id === project.id ? result : p))
+        : [...prev.projects, result],
+    }));
+    return result;
+  };
+  const deleteProject = async (id) => {
+    await api.deleteProject(id);
+    setData((prev) => ({
+      projects: prev.projects.filter((p) => p.id !== id),
+      tasks: prev.tasks.map((t) =>
+        t.projectId === id ? { ...t, projectId: null } : t,
+      ),
+    }));
+  };
+  return {
+    data,
+    loading,
+    error,
+    reload,
+    saveTask,
+    deleteTask,
+    saveProject,
+    deleteProject,
+  };
+}

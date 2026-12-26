@@ -1,0 +1,48 @@
+export const priorities = ["none", "low", "medium", "high"];
+export const colors = {
+  blue: "#4774d6",
+  purple: "#926cc7",
+  green: "#32977f",
+  orange: "#d78337",
+  pink: "#ce6380",
+};
+export function localDate(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+export function matchesView(task, view, today = localDate()) {
+  if (view === "all") return true;
+  if (view === "today") return !!task.due && task.due <= today;
+  if (view === "upcoming") return !!task.due && task.due > today;
+  if (view === "inbox") return !task.projectId;
+  return task.projectId === view;
+}
+export function tasksFor(tasks, view, today = localDate()) {
+  return tasks
+    .filter((t) => matchesView(t, view, today))
+    .sort(
+      (a, b) =>
+        Number(a.completed) - Number(b.completed) ||
+        (a.due || "9999-99-99").localeCompare(b.due || "9999-99-99") ||
+        priorities.indexOf(b.priority) - priorities.indexOf(a.priority) ||
+        String(a.createdAt).localeCompare(String(b.createdAt)),
+    );
+}
+export function taskDefaults(view, today = localDate()) {
+  return {
+    title: "",
+    notes: "",
+    due: view === "today" ? today : "",
+    projectId: ["all", "inbox", "today", "upcoming"].includes(view) ? "" : view,
+    priority: "none",
+    completed: false,
+  };
+}
+export function describeDate(date, today = localDate()) {
+  if (!date) return "";
+  if (date === today) return "Today";
+  return new Date(`${date}T12:00:00`).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    ...(date.slice(0, 4) !== today.slice(0, 4) ? { year: "numeric" } : {}),
+  });
+}

@@ -1,0 +1,64 @@
+import React from "react";
+const paths = {
+  inbox: (
+    <>
+      <path d="m5 4-3 10v5h20v-5L19 4H5Z" />
+      <path d="M2 14h6l2 3h4l2-3h6" />
+    </>
+  ),
+  today: (
+    <>
+      <rect x="3" y="5" width="18" height="16" rx="3" />
+      <path d="M7 3v4M17 3v4M3 10h18M8 15h4" />
+    </>
+  ),
+  upcoming: (
+    <>
+      <rect x="3" y="5" width="18" height="16" rx="3" />
+      <path d="M7 3v4M17 3v4M3 10h18M8 14h2m4 0h2m-8 3h2" />
+    </>
+  ),
+  all: (
+    <>
+      <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />
+    </>
+  ),
+  plus: <path d="M12 5v14M5 12h14" />,
+  menu: <path d="M4 6h16M4 12h16M4 18h16" />,
+  more: (
+    <>
+      <circle cx="5" cy="12" r="1" />
+      <circle cx="12" cy="12" r="1" />
+      <circle cx="19" cy="12" r="1" />
+    </>
+  ),
+  check: <path d="m5 12 4 4 10-10" />,
+  close: <path d="m6 6 12 12M18 6 6 18" />,
+  flag: (
+    <>
+      <path d="M5 21V4m0 1c5-3 8 3 14 0v10c-6 3-9-3-14 0" />
+    </>
+  ),
+  logo: (
+    <>
+      <path d="M6 4.5h6a3.5 3.5 0 0 1 0 7H9a3.5 3.5 0 0 0 0 7h9M6 4.5v5M18 14.5v4" />
+    </>
+  ),
+};
+export function Icon({ name, size = 18 }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {paths[name]}
+    </svg>
+  );
+}
