@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Icon } from "./icons.jsx";
 import { TagPicker } from "./TagPicker.jsx";
+import { tagHue } from "./tagSelection.js";
 import { colors, describeDate, priorities, recurrences } from "./model.js";
 
 export const views = [
@@ -186,7 +187,7 @@ export function TaskRow({
             </span>
           )}
           {task.recurrence && task.recurrence !== "none" && <span className="task-repeat"><Icon name="repeat" size={14}/>{task.recurrence}</span>}
-          {tags.filter(tag => (task.tagIds || []).includes(tag.id)).map(tag => <span className="tag-chip" key={tag.id}><Icon name="tag" size={12}/>{tag.name}</span>)}
+          {tags.filter(tag => (task.tagIds || []).includes(tag.id)).map(tag => <span className="tag-chip" style={{"--tag-hue":tagHue(tag.id)}} key={tag.id}><Icon name="tag" size={12}/>{tag.name}</span>)}
           {task.priority !== "none" && (
             <span className={`priority ${task.priority}`}>
               <Icon name="flag" size={14} />

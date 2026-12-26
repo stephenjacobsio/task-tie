@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {addTag, availableTags, removeTag, tagHue} from "../src/tagSelection.js";
+import {addTag, availableTags, matchingTags, moveSelection, removeTag, tagHue} from "../src/tagSelection.js";
 
 const tags=[{id:"work",name:"Work"},{id:"errands",name:"Errands"},{id:"urgent",name:"Urgent"}];
 test("Dropdown lists only unselected tags and preserves selected association IDs",()=>{
@@ -23,4 +23,15 @@ test("Tag colors are stable and selection honors API cap",()=>{
   assert.equal(tagHue("work"),tagHue("work"));
   const full=Array.from({length:30},(_,i)=>String(i));
   assert.equal(addTag(full,"work",tags),full);
+});
+
+test("Tag search is case-insensitive, trimmed, and handles a no-match state",()=>{
+  assert.deepEqual(matchingTags(tags,"  URG ").map(t=>t.id),["urgent"]);
+  assert.deepEqual(matchingTags(tags,""),tags);
+  assert.deepEqual(matchingTags(tags,"missing"),[]);
+});
+test("Arrow navigation wraps and gracefully handles zero matches",()=>{
+  assert.equal(moveSelection(0,-1,3),2);
+  assert.equal(moveSelection(2,1,3),0);
+  assert.equal(moveSelection(0,1,0),0);
 });

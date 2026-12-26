@@ -19,3 +19,12 @@ export function tagHue(id) {
   for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
   return hues[hash % hues.length];
 }
+
+export function matchingTags(tags, query) {
+  const key = query.trim().toLocaleLowerCase();
+  return tags.filter(tag => tag.name.toLocaleLowerCase().includes(key));
+}
+
+export function moveSelection(index, direction, length) {
+  return length ? (index + direction + length) % length : 0;
+}
