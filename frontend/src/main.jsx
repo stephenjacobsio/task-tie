@@ -190,6 +190,7 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
               <p>{current.description}</p>
             </div>
             <div className="view-actions">
+              {!loading && !error && view !== "tags" && tags.length > 0 && <TagFilter tags={tags} value={tagFilter} onChange={setTagFilter}/>}
               {project && (
                 <button
                   className="secondary"
@@ -207,7 +208,6 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
               </button>}
             </div>
           </div>
-          {!loading && !error && view !== "tags" && tags.length > 0 && <TagFilter tags={tags} value={tagFilter} onChange={setTagFilter}/>}
           {error ? (
             <div className="connection-error" role="alert">
               <strong>Workspace unavailable</strong>
