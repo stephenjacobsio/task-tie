@@ -20,6 +20,7 @@ Open **http://localhost:8080**. The PostgreSQL database and API are on the inter
 - Create, edit, complete, reopen, and delete tasks; optional notes, due dates and priorities
 - Add, rename, recolor or remove projects; deleting a project moves its tasks to Inbox
 - Responsive interface, keyboard-accessible editors, `N` shortcut to add tasks
+- Light/dark mode follows your system initially and remembers your explicit choice in the browser
 - PostgreSQL persistence; no external services or account required
 
 ## Architecture

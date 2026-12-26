@@ -11,9 +11,11 @@ import {
 import { Icon } from "./icons.jsx";
 import { localDate, matchesView, tasksFor, taskDefaults } from "./model.js";
 import { useWorkspace } from "./useWorkspace.js";
+import { useTheme } from "./useTheme.js";
 import "./styles.css";
 
 function App() {
+  const { theme, toggleTheme } = useTheme();
   const workspace = useWorkspace();
   const { data, loading, error } = workspace;
   const { tasks, projects } = data;
@@ -137,13 +139,21 @@ function App() {
             <span className="crumb-slash">/</span>
             <span>{current.name}</span>
           </div>
-          <span className="date-label">
-            {new Date().toLocaleDateString(undefined, {
-              weekday: "short",
-              month: "short",
-              day: "numeric",
-            })}
-          </span>
+          <div className="topbar-actions">
+            <span className="date-label">
+              {new Date().toLocaleDateString(undefined, {
+                weekday: "short",
+                month: "short",
+                day: "numeric",
+              })}
+            </span>
+            <button className="theme-toggle" type="button" aria-label="Dark mode"
+              aria-pressed={theme === "dark"} title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              onClick={toggleTheme}>
+              <Icon name={theme === "dark" ? "sun" : "moon"} size={17} />
+              <span>Dark mode</span>
+            </button>
+          </div>
         </header>
         <section className="content" aria-labelledby="view-title">
           <div className="view-heading">
