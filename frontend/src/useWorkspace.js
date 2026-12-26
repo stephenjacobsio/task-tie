@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "./api.js";
-export function useWorkspace() {
+export function useWorkspace(onUnauthenticated) {
   const [data, setData] = useState({ projects: [], tasks: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -9,14 +9,15 @@ export function useWorkspace() {
     try {
       setData(await api.workspace());
       setError("");
-    } catch {
+    } catch (error) {
+      if (error.status === 401) { await onUnauthenticated?.(); return; }
       setError(
         "Could not connect to TaskTie. Check that the API and database are running, then retry.",
       );
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [onUnauthenticated]);
   useEffect(() => {
     void reload();
   }, [reload]);

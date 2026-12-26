@@ -1,6 +1,6 @@
 # TaskTie
 
-A small, self-hosted personal task manager. Capture tasks in Inbox, make simple projects, and see what is due today or upcoming. No accounts, external integrations, or collaboration features.
+A small, self-hosted personal task manager. Capture tasks in Inbox, make simple projects, and see what is due today or upcoming. Each account has its own private workspace. No external integrations or collaboration features.
 
 ## Run locally with Docker Compose
 
@@ -23,15 +23,15 @@ Open **http://localhost:8080**. The PostgreSQL database and API are on the inter
 - Add, rename, recolor or remove projects; deleting a project moves its tasks to Inbox
 - Responsive interface, keyboard-accessible editors, `N` shortcut to add tasks
 - Light/dark mode follows your system initially and remembers your explicit choice in the browser
-- PostgreSQL persistence; no external services or account required
+- PostgreSQL persistence, email/password registration and sign-in, account menu and sign-out
 
 ## Architecture
 
 - `frontend/`: React / Vite SPA. Components render UI, the workspace hook manages server state, `api.js` handles HTTP, and pure date/view helpers are unit tested. Nginx serves the production build and proxies `/api` on the same origin.
-- `api/`: ASP.NET Core 10 minimal HTTP API with EF Core and Npgsql. `Program.cs` composes the app, `WorkspaceEndpoints.cs` handles HTTP routes, `Contracts.cs` defines JSON input/output models, `InputValidation.cs` validates and maps requests, and `TaskTieDb.cs` owns relationships and constraints. The first version initializes its fixed schema on startup; adopt EF migrations before making future schema changes to existing databases.
+- `api/`: ASP.NET Core 10 minimal HTTP API with EF Core and Npgsql. `Program.cs` composes the app, `WorkspaceEndpoints.cs` handles HTTP routes, `Contracts.cs` defines JSON input/output models, `InputValidation.cs` validates and maps requests, and `TaskTieDb.cs` owns relationships and constraints. Authentication and account endpoints are separated from workspace CRUD. SchemaUpgrade upgrades the original local-only schema without assigning anonymous records to a new account.
 - `compose.yaml`: one frontend, one API, one PostgreSQL 17 database. Health checks coordinate startup. No Kubernetes, extra services or message bus.
 
-This is a single-user, local application with no authentication. Do not publish it to the public internet without adding authentication and production security controls.
+Accounts use ASP.NET Core password hashing, HttpOnly SameSite cookies, CSRF tokens and per-IP sign-in throttling; all task and project operations are scoped by account. Local Compose explicitly allows HTTP cookies on loopback. For production use HTTPS, remove Authentication__AllowInsecureLocalCookies, protect the database and persist encryption keys; email verification and password recovery are not included. Back up any existing database before upgrading. Anonymous legacy records remain intact and inaccessible to new accounts unless explicitly transferred by an administrator.
 
 ## Develop and test without building the frontend container
 
@@ -40,7 +40,7 @@ Prerequisites: .NET 10 SDK, Node.js 22 or later, npm, and PostgreSQL. Run Postgr
 ```sh
 # terminal 1 (set connection string for your local PostgreSQL instance)
 cd api
-ConnectionStrings__TaskTie='Host=localhost;Database=tasktie;Username=tasktie;Password=your_password' dotnet run --urls http://localhost:5030
+Authentication__AllowInsecureLocalCookies=true ConnectionStrings__TaskTie='Host=localhost;Database=tasktie;Username=tasktie;Password=your_password' dotnet run --urls http://localhost:5030
 
 # terminal 2
 cd frontend
@@ -48,7 +48,7 @@ npm ci
 npm run dev
 ```
 
-Visit http://localhost:5173. Vite proxies API requests to the .NET server. Run `npm test` and `npm run build` in `frontend/`, and `dotnet build api/TaskTie.Api.csproj` in the repo root. With the API running against a disposable development database, run `python3 api/smoke_test.py` to exercise task/project CRUD, validation, moving tasks back to Inbox on project deletion, and bulk clearing of completed tasks on an empty disposable database. Override the default API URL using `TASKTIE_API` if necessary.
+Visit http://localhost:5173. Vite proxies API requests to the .NET server. Run `npm test` and `npm run build` in `frontend/`, and `dotnet build api/TaskTie.Api.csproj` in the repo root. With the API running against a disposable development database, run `TASKTIE_TEST_DB_DISPOSABLE=1 python3 api/smoke_test.py` to exercise task/project CRUD, validation, moving tasks back to Inbox on project deletion, and bulk clearing of completed tasks on an empty disposable database. Override the default API URL using `TASKTIE_API` if necessary.
 
 ## License
 

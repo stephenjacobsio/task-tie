@@ -16,6 +16,10 @@ services:
     build: ./api
     environment:
       ConnectionStrings__TaskTie: Host=database;Database=tasktie;Username=tasktie;Password=${POSTGRES_PASSWORD:-tasktie_local_dev}
+      Authentication__AllowInsecureLocalCookies: "true"
+      Authentication__KeysPath: /app/keys
+    volumes:
+      - tasktie_keys:/app/keys
     depends_on:
       database:
         condition: service_healthy
@@ -33,3 +37,4 @@ services:
         condition: service_healthy
 volumes:
   tasktie_data:
+  tasktie_keys:

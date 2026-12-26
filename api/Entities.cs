@@ -1,8 +1,18 @@
 namespace TaskTie.Api;
 
+sealed class Account
+{
+    public Guid Id { get; set; }
+    public string Email { get; set; } = "";
+    public string EmailKey { get; set; } = "";
+    public string PasswordHash { get; set; } = "";
+    public DateTimeOffset CreatedAt { get; set; }
+}
+
 sealed class Project
 {
     public Guid Id { get; set; }
+    public Guid? OwnerId { get; set; }
     public string Name { get; set; } = "";
     public string NameKey { get; set; } = "";
     public string Color { get; set; } = "blue";
@@ -10,6 +20,7 @@ sealed class Project
 sealed class TaskItem
 {
     public Guid Id { get; set; }
+    public Guid? OwnerId { get; set; }
     public string Title { get; set; } = "";
     public string Notes { get; set; } = "";
     public Guid? ProjectId { get; set; }

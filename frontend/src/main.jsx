@@ -14,11 +14,20 @@ import { CalendarView } from "./CalendarView.jsx";
 import { localDate, matchesView, tasksFor, taskDefaults } from "./model.js";
 import { useWorkspace } from "./useWorkspace.js";
 import { useTheme } from "./useTheme.js";
+import { useSession } from "./useSession.js";
+import { AuthScreen } from "./AuthScreen.jsx";
+import { ThemeToggle, AccountMenu } from "./AccountControls.jsx";
 import "./styles.css";
 
 function App() {
   const { theme, toggleTheme } = useTheme();
-  const workspace = useWorkspace();
+  const session = useSession();
+  if (session.loading || !session.user || session.error) return <AuthScreen theme={theme} toggleTheme={toggleTheme} session={session}/>;
+  return <Workspace key={session.user.id} theme={theme} toggleTheme={toggleTheme} user={session.user} onSignOut={session.signOut} refreshSession={session.refresh}/>;
+}
+
+function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
+  const workspace = useWorkspace(refreshSession);
   const { data, loading, error } = workspace;
   const { tasks, projects } = data;
   const [view, setView] = useState("today"),
@@ -154,12 +163,8 @@ function App() {
                 day: "numeric",
               })}
             </span>
-            <button className="theme-toggle" type="button" aria-label="Dark mode"
-              aria-pressed={theme === "dark"} title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-              onClick={toggleTheme}>
-              <Icon name={theme === "dark" ? "sun" : "moon"} size={17} />
-              <span>Dark mode</span>
-            </button>
+            <ThemeToggle theme={theme} toggleTheme={toggleTheme} />
+            <AccountMenu user={user} onSignOut={onSignOut} />
           </div>
         </header>
         <section className={`content${view === "calendar" ? " calendar-content" : ""}`} aria-labelledby="view-title">
