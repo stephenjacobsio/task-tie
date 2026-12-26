@@ -78,7 +78,7 @@ internal static class Authentication
                 try { await context.RequestServices.GetRequiredService<IAntiforgery>().ValidateRequestAsync(context); }
                 catch (AntiforgeryValidationException)
                 {
-                    await Results.BadRequest(new { error = "Invalid request token. Refresh the page and try again." }).ExecuteAsync(context);
+                    await Results.BadRequest(new { code = "csrf_invalid", error = "Your session token expired. Refresh and try again." }).ExecuteAsync(context);
                     return;
                 }
             }

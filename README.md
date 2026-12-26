@@ -23,6 +23,8 @@ Open **http://localhost:8080**. The PostgreSQL database and API are on the inter
 - Add, rename, recolor or remove projects; deleting a project moves its tasks to Inbox
 - Responsive interface, keyboard-accessible editors, `N` shortcut to add tasks
 - Light/dark mode follows your system initially and remembers your explicit choice in the browser
+- Create, rename, or delete tags; assign multiple tags to a task and filter task lists or Calendar by tag. Removing a tag leaves its tasks intact.
+- Daily, weekly and monthly recurring tasks: completing a repeating task advances its due date in place, preserving its project, tags and notes. Missed dates are skipped, monthly repeats clamp to the destination month’s last day (subsequent repeats follow that date). Repeating tasks remain active and are not removed by Clear completed.
 - PostgreSQL persistence, email/password registration and sign-in, account menu and sign-out
 
 ## Architecture
@@ -48,7 +50,7 @@ npm ci
 npm run dev
 ```
 
-Visit http://localhost:5173. Vite proxies API requests to the .NET server. Run `npm test` and `npm run build` in `frontend/`, and `dotnet build api/TaskTie.Api.csproj` in the repo root. With the API running against a disposable development database, run `TASKTIE_TEST_DB_DISPOSABLE=1 python3 api/smoke_test.py` to exercise task/project CRUD, validation, moving tasks back to Inbox on project deletion, and bulk clearing of completed tasks on an empty disposable database. Override the default API URL using `TASKTIE_API` if necessary.
+Visit http://localhost:5173. Vite proxies API requests to the .NET server. Run `npm test` and `npm run build` in `frontend/`, and `dotnet build api/TaskTie.Api.csproj` in the repo root. With the API running against a disposable development database, run `TASKTIE_TEST_DB_DISPOSABLE=1 python3 api/smoke_test.py` to exercise task/project CRUD, validation, moving tasks back to Inbox on project deletion, account-isolated tag assignment and deletion, recurring dates, duplicate completion requests, CSRF, and bulk clearing of completed tasks on a disposable database. Override the default API URL using `TASKTIE_API` if necessary.
 
 ## License
 

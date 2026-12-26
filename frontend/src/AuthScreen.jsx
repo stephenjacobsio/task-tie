@@ -20,9 +20,9 @@ export function AuthScreen({ theme, toggleTheme, session }) {
     setError("");
     if (register && password !== confirmation) { setError("Passwords do not match."); return; }
     setPending(true);
-    try { await session.authenticate(mode, email, password); }
+    try { await session.authenticate(mode, email, password); setPassword(""); setConfirmation(""); }
     catch (error) { setError(error.message || "Unable to continue. Please try again."); }
-    finally { setPending(false); setPassword(""); setConfirmation(""); }
+    finally { setPending(false); }
   }
 
   return <main className="auth-page">

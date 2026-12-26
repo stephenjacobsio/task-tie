@@ -84,3 +84,11 @@ test("Date helpers use local calendar date and label today", () => {
   assert.equal(localDate(new Date(2026, 11, 25, 23, 50)), today);
   assert.equal(describeDate(today, today), "Today");
 });
+
+import { filterByTag } from "../src/model.js";
+test("Tag filter includes only assigned tasks, and clears without changing data", () => {
+  const tasks = [{id:"a",tagIds:["work","urgent"]},{id:"b",tagIds:["urgent"]},{id:"c"}];
+  assert.deepEqual(filterByTag(tasks,"work").map(t=>t.id), ["a"]);
+  assert.deepEqual(filterByTag(tasks,"urgent").map(t=>t.id), ["a","b"]);
+  assert.deepEqual(filterByTag(tasks,""), tasks);
+});

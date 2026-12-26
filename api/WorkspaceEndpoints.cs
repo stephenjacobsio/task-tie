@@ -11,10 +11,17 @@ internal static class WorkspaceEndpoints
         var api = app.MapGroup("/api").RequireAuthorization();
         api.MapGet("/health", async (TaskTieDb db) => await db.Database.CanConnectAsync()
             ? Results.Ok(new { status = "healthy" }) : Results.StatusCode(503)).AllowAnonymous();
-        api.MapGet("/workspace", async (TaskTieDb db, ClaimsPrincipal user) => Results.Ok(new {
-            projects = await db.Projects.AsNoTracking().Where(p => p.OwnerId == user.AccountId()).OrderBy(p => p.Name).Select(p => new ProjectDto(p.Id, p.Name, p.Color)).ToListAsync(),
-            tasks = await db.Tasks.AsNoTracking().Where(t => t.OwnerId == user.AccountId()).OrderBy(t => t.CreatedAt).Select(t => new TaskDto(t.Id, t.Title, t.Notes, t.ProjectId, t.Due, t.Priority, t.Completed, t.CreatedAt)).ToListAsync()
-        }));
+        api.MapGet("/workspace", async (TaskTieDb db, ClaimsPrincipal user) =>
+        {
+            var ownerId = user.AccountId();
+            var tasks = await db.Tasks.AsNoTracking().Include(t => t.Tags).Where(t => t.OwnerId == ownerId)
+                .OrderBy(t => t.CreatedAt).ToListAsync();
+            return Results.Ok(new {
+                projects = await db.Projects.AsNoTracking().Where(p => p.OwnerId == ownerId).OrderBy(p => p.Name).Select(p => new ProjectDto(p.Id, p.Name, p.Color)).ToListAsync(),
+                tasks = tasks.Select(TaskDto.From),
+                tags = await db.Tags.AsNoTracking().Where(t => t.OwnerId == ownerId).OrderBy(t => t.Name).Select(t => new TagDto(t.Id, t.Name)).ToListAsync()
+            });
+        });
 
         api.MapPost("/projects", async (ProjectInput input, TaskTieDb db, ClaimsPrincipal user) => {
             var ownerId = user.AccountId();
@@ -53,16 +60,18 @@ internal static class WorkspaceEndpoints
             var ownerId = user.AccountId();
             if (await InputValidation.Task(input, db, ownerId) is { } error) return Results.BadRequest(new { error });
             var task = new TaskItem { Id = Guid.NewGuid(), OwnerId = ownerId, CreatedAt = DateTimeOffset.UtcNow };
-            InputValidation.Apply(task, input); db.Tasks.Add(task); await db.SaveChangesAsync();
+            InputValidation.Apply(task, input); await AssignTags(task, input, db, ownerId); db.Tasks.Add(task); await db.SaveChangesAsync();
             return Results.Created($"/api/tasks/{task.Id}", TaskDto.From(task));
         });
         api.MapPut("/tasks/{id:guid}", async (Guid id, TaskInput input, TaskTieDb db, ClaimsPrincipal user) => {
             var ownerId = user.AccountId();
             if (await InputValidation.Task(input, db, ownerId) is { } error) return Results.BadRequest(new { error });
-            var task = await db.Tasks.SingleOrDefaultAsync(t => t.Id == id && t.OwnerId == ownerId);
+            var task = await db.Tasks.Include(t => t.Tags).SingleOrDefaultAsync(t => t.Id == id && t.OwnerId == ownerId);
             if (task is null) return Results.NotFound();
-            InputValidation.Apply(task, input); await db.SaveChangesAsync(); return Results.Ok(TaskDto.From(task));
+            InputValidation.Apply(task, input); await AssignTags(task, input, db, ownerId); await db.SaveChangesAsync(); return Results.Ok(TaskDto.From(task));
         });
+        api.MapPost("/tasks/{id:guid}/complete", RecurringTasks.Complete);
+        api.MapTagEndpoints();
         // One database statement deletes only rows that are completed when the request executes.
         api.MapDelete("/tasks/completed", async (TaskTieDb db, ClaimsPrincipal user) =>
         {
@@ -77,5 +86,10 @@ internal static class WorkspaceEndpoints
             if (task is null) return Results.NotFound();
             db.Tasks.Remove(task); await db.SaveChangesAsync(); return Results.NoContent();
         });
+    }
+    private static async Task AssignTags(TaskItem task, TaskInput input, TaskTieDb db, Guid ownerId)
+    {
+        var ids = input.TagIds?.Distinct().ToArray() ?? [];
+        task.Tags = await db.Tags.Where(t => t.OwnerId == ownerId && ids.Contains(t.Id)).ToListAsync();
     }
 }

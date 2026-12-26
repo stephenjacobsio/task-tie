@@ -27,5 +27,15 @@ sealed class TaskItem
     public DateOnly? Due { get; set; }
     public string Priority { get; set; } = "none";
     public bool Completed { get; set; }
+    public string Recurrence { get; set; } = "none";
+    public List<Tag> Tags { get; set; } = [];
     public DateTimeOffset CreatedAt { get; set; }
+}
+
+sealed class Tag
+{
+    public Guid Id { get; set; }
+    public Guid OwnerId { get; set; }
+    public string Name { get; set; } = "";
+    public string NameKey { get; set; } = "";
 }

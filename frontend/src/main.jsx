@@ -11,7 +11,8 @@ import {
 } from "./components.jsx";
 import { Icon } from "./icons.jsx";
 import { CalendarView } from "./CalendarView.jsx";
-import { localDate, matchesView, tasksFor, taskDefaults } from "./model.js";
+import { TagManager, TagFilter } from "./Tags.jsx";
+import { filterByTag, localDate, matchesView, tasksFor, taskDefaults } from "./model.js";
 import { useWorkspace } from "./useWorkspace.js";
 import { useTheme } from "./useTheme.js";
 import { useSession } from "./useSession.js";
@@ -29,14 +30,15 @@ function App() {
 function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
   const workspace = useWorkspace(refreshSession);
   const { data, loading, error } = workspace;
-  const { tasks, projects } = data;
+  const { tasks, projects, tags = [] } = data;
   const [view, setView] = useState("today"),
     [showCompleted, setShowCompleted] = useState(false),
     [modal, setModal] = useState(null),
     [toast, setToast] = useState(""),
     [mobileOpen, setMobileOpen] = useState(false),
     [busy, setBusy] = useState(null),
-    [today, setToday] = useState(localDate);
+    [today, setToday] = useState(localDate),
+    [tagFilter, setTagFilter] = useState("");
   useEffect(() => {
     const interval = setInterval(() => setToday(localDate()), 30000);
     return () => clearInterval(interval);
@@ -48,11 +50,12 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
   }, [toast]);
   const select = (id) => {
     setView(id);
+    setTagFilter("");
     setShowCompleted(false);
     setMobileOpen(false);
   };
   const openTask = (task) =>
-    setModal({ type: "task", data: task || taskDefaults(view, today) });
+    setModal({ type: "task", data: task || {...taskDefaults(view, today), tagIds: tagFilter ? [tagFilter] : []} });
   useEffect(() => {
     function key(e) {
       if (
@@ -71,7 +74,7 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
     }
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
-  }, [modal, view, today, error, loading]);
+  }, [modal, view, today, error, loading, tagFilter]);
   const counts = Object.fromEntries(
     [...views.map((v) => v.id), ...projects.map((p) => p.id)].map((id) => [
       id,
@@ -84,7 +87,8 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
     description: "Keep the details of this project together.",
   };
   const completedAcrossWorkspace = tasks.filter((task) => task.completed).length;
-  const all = tasksFor(tasks, view, today),
+  const filteredTasks = filterByTag(tasks, tagFilter);
+  const all = tasksFor(filteredTasks, view, today),
     completed = all.filter((t) => t.completed).length,
     open = all.length - completed,
     progress = all.length ? Math.round((completed / all.length) * 100) : 0,
@@ -92,8 +96,13 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
   const toggle = async (task) => {
     setBusy(task.id);
     try {
-      await workspace.saveTask({ ...task, completed: !task.completed });
-      setToast(task.completed ? "Task reopened" : "Task completed");
+      if (task.recurrence && task.recurrence !== "none" && !task.completed) {
+        await workspace.saveTask(task, today);
+        setToast("Next occurrence scheduled");
+      } else {
+        await workspace.saveTask({ ...task, completed: !task.completed });
+        setToast(task.completed ? "Task reopened" : "Task completed");
+      }
     } catch (e) {
       setToast(e.message);
     } finally {
@@ -189,15 +198,16 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
                   Edit project
                 </button>
               )}
-              <button
+              {view !== "tags" && <button
                 className="primary"
                 disabled={loading || !!error}
                 onClick={() => openTask()}
               >
                 <Icon name="plus" /> Add task
-              </button>
+              </button>}
             </div>
           </div>
+          {!loading && !error && view !== "tags" && tags.length > 0 && <TagFilter tags={tags} value={tagFilter} onChange={setTagFilter}/>}
           {error ? (
             <div className="connection-error" role="alert">
               <strong>Workspace unavailable</strong>
@@ -210,12 +220,15 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
             <p className="loading" role="status">
               Loading your workspace…
             </p>
+          ) : view === "tags" ? (
+            <TagManager tags={tags} tasks={tasks} onSave={workspace.saveTag} onDelete={workspace.deleteTag} onViewTag={id=>{select("all");setTagFilter(id);}}/>
           ) : view === "calendar" ? (
             <CalendarView
-              tasks={tasks}
+              tasks={filteredTasks}
               projects={projects}
+              tags={tags}
               today={today}
-              onAdd={(due) => openTask({ ...taskDefaults("calendar", today), due })}
+              onAdd={(due) => openTask({ ...taskDefaults("calendar", today), due, tagIds: tagFilter ? [tagFilter] : [] })}
               onEdit={openTask}
               onToggle={toggle}
               busy={busy}
@@ -270,6 +283,7 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
                     <TaskRow
                       key={task.id}
                       task={task}
+                      tags={tags}
                       project={projects.find((p) => p.id === task.projectId)}
                       today={today}
                       showProject={["all", "today", "upcoming"].includes(view)}
@@ -319,6 +333,7 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
         <TaskEditor
           initial={modal.data}
           projects={projects}
+          tags={tags}
           onClose={() => setModal(null)}
           onSave={saveTask}
           onDelete={deleteTask}

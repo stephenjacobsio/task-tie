@@ -23,7 +23,7 @@ function CalendarTask({ task, onEdit, onToggle, busy }) {
   );
 }
 
-export function CalendarView({ tasks, projects, today, onAdd, onEdit, onToggle, busy }) {
+export function CalendarView({ tasks, projects, tags, today, onAdd, onEdit, onToggle, busy }) {
   const [month, setMonth] = useState(() => today.slice(0, 7));
   const [selectedDate, setSelectedDate] = useState(today);
   const grouped = useMemo(() => tasksByDate(tasks), [tasks]);
@@ -78,7 +78,7 @@ export function CalendarView({ tasks, projects, today, onAdd, onEdit, onToggle, 
           <div><h2 id="agenda-title">{dayLabel(selectedDate)}</h2><p>{selectedTasks.length ? `${selectedTasks.length} ${selectedTasks.length === 1 ? "task" : "tasks"} scheduled` : "No tasks scheduled"}</p></div>
           <button className="secondary" type="button" onClick={() => onAdd(selectedDate)}><Icon name="plus" size={16} /> Add task</button>
         </div>
-        {!!selectedTasks.length && <ul className="task-list">{selectedTasks.map(task => <TaskRow key={task.id} task={task} project={projects.find(p => p.id === task.projectId)} today={today} showProject onToggle={onToggle} onEdit={onEdit} busy={busy === task.id} />)}</ul>}
+        {!!selectedTasks.length && <ul className="task-list">{selectedTasks.map(task => <TaskRow key={task.id} task={task} tags={tags} project={projects.find(p => p.id === task.projectId)} today={today} showProject onToggle={onToggle} onEdit={onEdit} busy={busy === task.id} />)}</ul>}
       </section>
     </section>
   );

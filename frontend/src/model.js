@@ -1,3 +1,4 @@
+export const recurrences = ["none", "daily", "weekly", "monthly"];
 export const priorities = ["none", "low", "medium", "high"];
 export const colors = {
   blue: "#4774d6",
@@ -17,6 +18,9 @@ export function matchesView(task, view, today = localDate()) {
   if (view === "inbox") return !task.projectId;
   return task.projectId === view;
 }
+export function filterByTag(tasks, tagId) {
+  return tagId ? tasks.filter(t => (t.tagIds || []).includes(tagId)) : tasks;
+}
 export function tasksFor(tasks, view, today = localDate()) {
   return tasks
     .filter((t) => matchesView(t, view, today))
@@ -33,9 +37,11 @@ export function taskDefaults(view, today = localDate()) {
     title: "",
     notes: "",
     due: ["today", "calendar"].includes(view) ? today : "",
-    projectId: ["all", "inbox", "today", "upcoming", "calendar"].includes(view) ? "" : view,
+    projectId: ["all", "inbox", "today", "upcoming", "calendar", "tags"].includes(view) ? "" : view,
     priority: "none",
     completed: false,
+    tagIds: [],
+    recurrence: "none",
   };
 }
 export function describeDate(date, today = localDate()) {

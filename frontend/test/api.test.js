@@ -32,3 +32,21 @@ test("Session token is attached to authenticated mutations and cleared on logout
   await api.deleteTask("id");
   assert.deepEqual(fetch.mock.calls[3].arguments[1].headers, {});
 });
+
+test("Only a rejected authentication CSRF token retries once with a fresh token", async (context) => {
+  let authCalls=0;
+  const fetch=context.mock.method(globalThis,"fetch",async(url)=>{
+    if(url.endsWith("/session")) return new Response(JSON.stringify({user:null,csrfToken:"fresh"}));
+    if(++authCalls===1) return new Response(JSON.stringify({code:"csrf_invalid",error:"Expired token"}),{status:400});
+    return new Response(JSON.stringify({id:"test",email:"qa@example.invalid"}));
+  });
+  await api.register({email:"qa@example.invalid",password:"test-only-password"});
+  assert.equal(authCalls,2);
+  assert.equal(fetch.mock.calls[2].arguments[1].headers["X-CSRF-TOKEN"],"fresh");
+  await api.session();
+});
+test("Ordinary registration errors do not retry or discard the response", async (context)=>{
+  const fetch=context.mock.method(globalThis,"fetch",async()=>new Response(JSON.stringify({error:"Unable to create account."}),{status:400}));
+  await assert.rejects(api.register({email:"qa@example.invalid",password:"test-only-password"}),/Unable to create account/);
+  assert.equal(fetch.mock.calls.length,1);
+});

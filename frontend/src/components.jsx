@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Icon } from "./icons.jsx";
-import { colors, describeDate, priorities } from "./model.js";
+import { colors, describeDate, priorities, recurrences } from "./model.js";
 
 export const views = [
   {
@@ -33,6 +33,7 @@ export const views = [
     icon: "calendar",
     description: "See your scheduled tasks and plan your month.",
   },
+  {id: "tags", name: "Tags", icon: "tag", description: "Create and manage labels for your tasks."},
 ];
 export function Sidebar({
   view,
@@ -137,6 +138,7 @@ export function Sidebar({
 }
 export function TaskRow({
   task,
+  tags = [],
   project,
   showProject,
   today,
@@ -182,6 +184,8 @@ export function TaskRow({
               {project?.name || "Inbox"}
             </span>
           )}
+          {task.recurrence && task.recurrence !== "none" && <span className="task-repeat"><Icon name="repeat" size={14}/>{task.recurrence}</span>}
+          {tags.filter(tag => (task.tagIds || []).includes(tag.id)).map(tag => <span className="tag-chip" key={tag.id}><Icon name="tag" size={12}/>{tag.name}</span>)}
           {task.priority !== "none" && (
             <span className={`priority ${task.priority}`}>
               <Icon name="flag" size={14} />
@@ -202,7 +206,7 @@ export function TaskRow({
     </li>
   );
 }
-function Modal({ title, onClose, children, compact = false }) {
+export function Modal({ title, onClose, children, compact = false }) {
   const ref = useRef(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -239,12 +243,14 @@ function Modal({ title, onClose, children, compact = false }) {
     </dialog>
   );
 }
-export function TaskEditor({ initial, projects, onClose, onSave, onDelete }) {
+export function TaskEditor({ initial, projects, tags = [], onClose, onSave, onDelete }) {
   const [draft, setDraft] = useState({
     ...initial,
     projectId: initial.projectId || "",
     due: initial.due || "",
     notes: initial.notes || "",
+    tagIds: initial.tagIds || [],
+    recurrence: initial.recurrence || "none",
   });
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -257,9 +263,10 @@ export function TaskEditor({ initial, projects, onClose, onSave, onDelete }) {
       setError("Enter a task name.");
       return;
     }
+    if (draft.recurrence !== "none" && !draft.due) { setError("A repeating task needs a due date."); return; }
     setPending(true);
     try {
-      await onSave(draft);
+      await onSave({...draft, completed: draft.recurrence === "none" ? draft.completed : false});
       onClose();
     } catch (e) {
       setError(e.message);
@@ -368,6 +375,12 @@ export function TaskEditor({ initial, projects, onClose, onSave, onDelete }) {
               </option>
             ))}
           </select>
+          <label htmlFor="task-recurrence">Repeat</label>
+          <select id="task-recurrence" value={draft.recurrence} onChange={e=>field("recurrence",e.target.value)}>
+            {recurrences.map(value=><option key={value} value={value}>{value === "none" ? "Does not repeat" : value[0].toUpperCase()+value.slice(1)}</option>)}
+          </select>
+          {draft.recurrence !== "none" && <small className="form-hint">Completing this task will advance its due date.</small>}
+          {tags.length > 0 && <fieldset className="tag-options"><legend>Tags</legend><div className="tag-choice-list">{tags.map(tag=><label className="tag-choice" key={tag.id}><input type="checkbox" checked={draft.tagIds.includes(tag.id)} onChange={e=>field("tagIds",e.target.checked?[...draft.tagIds,tag.id]:draft.tagIds.filter(id=>id!==tag.id))}/>{tag.name}</label>)}</div></fieldset>}
           <p className="form-error" role="alert">
             {error}
           </p>
@@ -560,9 +573,7 @@ export function Help({ onClose }) {
   return (
     <Modal title="Your tasks, your workspace" onClose={onClose} compact>
       <p className="dialog-copy">
-        TaskTie is a simple task manager for a single local workspace. Your
-        tasks live in the PostgreSQL database you run. No external services,
-        accounts, or tracking are included.
+        TaskTie is a simple task manager. Your private account’s tasks live in the PostgreSQL database you run. No external services or tracking are included.
       </p>
       <div className="dialog-footer">
         <button className="primary" onClick={onClose}>

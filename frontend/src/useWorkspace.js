@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "./api.js";
 export function useWorkspace(onUnauthenticated) {
-  const [data, setData] = useState({ projects: [], tasks: [] });
+  const [data, setData] = useState({ projects: [], tasks: [], tags: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const reload = useCallback(async () => {
@@ -21,8 +21,12 @@ export function useWorkspace(onUnauthenticated) {
   useEffect(() => {
     void reload();
   }, [reload]);
-  const saveTask = async (task) => {
-    const result = await api.saveTask(task);
+  const authorized = async (request) => {
+    try { return await request(); }
+    catch (error) { if (error.status === 401) await onUnauthenticated?.(); throw error; }
+  };
+  const saveTask = async (task, completeOn = null) => {
+    const result = await authorized(() => completeOn ? api.completeRecurring(task, completeOn) : api.saveTask(task));
     setData((prev) => ({
       ...prev,
       tasks: task.id
@@ -32,20 +36,20 @@ export function useWorkspace(onUnauthenticated) {
     return result;
   };
   const deleteTask = async (id) => {
-    await api.deleteTask(id);
+    await authorized(() => api.deleteTask(id));
     setData((prev) => ({
       ...prev,
       tasks: prev.tasks.filter((t) => t.id !== id),
     }));
   };
   const clearCompleted = async () => {
-    const { deletedCount } = await api.clearCompleted();
+    const { deletedCount } = await authorized(() => api.clearCompleted());
     // Refresh from the server so other tabs' changes are reflected accurately.
     await reload();
     return deletedCount;
   };
   const saveProject = async (project) => {
-    const result = await api.saveProject(project);
+    const result = await authorized(() => api.saveProject(project));
     setData((prev) => ({
       ...prev,
       projects: project.id
@@ -55,13 +59,23 @@ export function useWorkspace(onUnauthenticated) {
     return result;
   };
   const deleteProject = async (id) => {
-    await api.deleteProject(id);
+    await authorized(() => api.deleteProject(id));
     setData((prev) => ({
+      ...prev,
       projects: prev.projects.filter((p) => p.id !== id),
       tasks: prev.tasks.map((t) =>
         t.projectId === id ? { ...t, projectId: null } : t,
       ),
     }));
+  };
+  const saveTag = async (tag) => {
+    const result = await authorized(() => api.saveTag(tag));
+    setData(prev => ({...prev, tags: [...prev.tags.filter(t => t.id !== result.id), result].sort((a,b)=>a.name.localeCompare(b.name))}));
+    return result;
+  };
+  const deleteTag = async (id) => {
+    await authorized(() => api.deleteTag(id));
+    setData(prev => ({...prev, tags: prev.tags.filter(t=>t.id !== id), tasks: prev.tasks.map(t=>({...t, tagIds: (t.tagIds || []).filter(tagId=>tagId!==id)}))}));
   };
   return {
     data,
@@ -73,5 +87,7 @@ export function useWorkspace(onUnauthenticated) {
     clearCompleted,
     saveProject,
     deleteProject,
+    saveTag,
+    deleteTag,
   };
 }

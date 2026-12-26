@@ -14,11 +14,17 @@ internal static class InputValidation
         if (input.Notes?.Length > 1200) return "Notes cannot exceed 1200 characters.";
         if (input.Priority is not ("none" or "low" or "medium" or "high")) return "Choose a valid priority.";
         if (input.ProjectId is Guid projectId && !await db.Projects.AnyAsync(p => p.Id == projectId && p.OwnerId == ownerId)) return "That project no longer exists.";
+        if (input.Recurrence is not ("none" or "daily" or "weekly" or "monthly")) return "Choose a valid repeat interval.";
+        if (input.Recurrence != "none" && input.Due is null) return "A repeating task needs a due date.";
+        if (input.Recurrence != "none" && input.Completed) return "Complete repeating tasks using their completion button.";
+        if (input.TagIds?.Length > 30) return "Choose at most 30 tags.";
+        var tagIds = input.TagIds?.Distinct().ToArray() ?? [];
+        if (tagIds.Length != await db.Tags.CountAsync(t => t.OwnerId == ownerId && tagIds.Contains(t.Id))) return "One or more tags no longer exist.";
         return null;
     }
     public static void Apply(TaskItem item, TaskInput input)
     {
         item.Title = input.Title!.Trim(); item.Notes = input.Notes?.Trim() ?? ""; item.ProjectId = input.ProjectId;
-        item.Due = input.Due; item.Priority = input.Priority!; item.Completed = input.Completed;
+        item.Due = input.Due; item.Priority = input.Priority!; item.Completed = input.Completed; item.Recurrence = input.Recurrence!;
     }
 }

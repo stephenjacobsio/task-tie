@@ -1039,3 +1039,20 @@ button {
 .account-identity span { font-size:13px; overflow-wrap:anywhere; }
 .account-popover .secondary { width:100%; }
 @media (max-width: 650px) { .topbar .date-label { display:none; } .auth-header { padding:18px; } .auth-card { margin:25px auto; } .auth-footer { margin-top:auto; } }
+
+.tag-filter { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:0 0 18px; color:var(--muted); font-size:13px; }
+.tag-filter label { display:flex; align-items:center; gap:6px; font-weight:600; }
+.tag-filter select { width:auto; min-width:140px; }
+.tag-chip,.task-repeat { display:inline-flex; align-items:center; gap:4px; }
+.tag-chip { background:var(--chip-bg); color:var(--accent-text); border:1px solid var(--chip-border); border-radius:6px; padding:2px 5px; font-size:11px; }
+.tag-choice-list { display:flex; flex-wrap:wrap; gap:8px; }
+.tag-choice { display:inline-flex; align-items:center; gap:6px; padding:7px 10px; background:var(--chip-bg); border:1px solid var(--chip-border); border-radius:8px; font-size:13px; cursor:pointer; }
+.tag-choice input { width:auto; accent-color:var(--accent); margin:0; }
+.tag-options { margin-top:14px; }
+.form-hint { color:var(--muted); display:block; margin-top:5px; }
+.tag-manager-header { display:flex; justify-content:space-between; align-items:center; gap:12px; padding-bottom:16px; border-bottom:1px solid var(--border); }
+.tag-manager-header h2 { font-size:17px; margin:0; }
+.tag-manager-header h2 span { font-size:12px;color:var(--muted); }
+.tag-manager-row { display:flex; justify-content:space-between; align-items:center; gap:10px; border-bottom:1px solid var(--subtle-border); padding:12px 0; }
+.tag-manager-row .task-name { display:flex; align-items:center; gap:8px; }
+.tag-manager-row small { color:var(--muted); }

@@ -1,4 +1,5 @@
 """Run only against a disposable local PostgreSQL database."""
+from datetime import date, timedelta
 import http.cookiejar
 import json
 import os
@@ -51,14 +52,17 @@ def run():
     credentials_b = {**credentials, "email": f"smoke-{uuid.uuid4().hex}@example.invalid"}
     b.call("POST", "/auth/register", credentials_b)
     assert b.session()["email"] == credentials_b["email"]
-    assert a.call("GET", "/workspace") == {"projects": [], "tasks": []}
-    assert b.call("GET", "/workspace") == {"projects": [], "tasks": []}
+    assert a.call("GET", "/workspace") == {"projects": [], "tasks": [], "tags": []}
+    assert b.call("GET", "/workspace") == {"projects": [], "tasks": [], "tags": []}
     project_input = {"name": "Smoke project", "color": "blue"}
     a.call("POST", "/projects", project_input, expected=400, csrf=False)
     project = a.call("POST", "/projects", project_input, expected=201)
     pid = project["id"]
     b.call("POST", "/projects", project_input, expected=201)
     a.call("POST", "/projects", {**project_input, "name": "SMOKE PROJECT"}, expected=409)
+    empty_project = a.call("POST", "/projects", {"name":"Empty","color":"green"}, expected=201)
+    a.call("DELETE", "/projects/" + empty_project["id"], expected=204)
+    assert all(p["id"] != empty_project["id"] for p in a.call("GET", "/workspace")["projects"])
     b.call("PUT", "/projects/" + pid, project_input, expected=404)
     b.call("DELETE", "/projects/" + pid, expected=404)
     a.call("PUT", "/projects/" + pid, {**project_input, "name": "Renamed", "color": "green"})
@@ -85,6 +89,36 @@ def run():
     assert len(b.call("GET", "/workspace")["tasks"]) == 1
     assert b.call("GET", "/workspace")["tasks"][0]["completed"]
     assert a.call("DELETE", "/tasks/completed")["deletedCount"] == 0
+    tag = a.call("POST", "/tags", {"name":"Test tag"}, expected=201)
+    other_tag = b.call("POST", "/tags", {"name":"Test tag"}, expected=201)
+    a.call("POST", "/tags", {"name":" TEST TAG "}, expected=409)
+    b.call("DELETE", "/tags/" + tag["id"], expected=404)
+    b.call("PUT", "/tags/" + tag["id"], {"name":"Changed"}, expected=404)
+    a.call("PUT", "/tags/" + tag["id"], {"name":"Renamed"})
+    a.call("POST", "/tasks", {**done, "tagIds":[other_tag["id"]]}, expected=400)
+    today = date.today()
+    recurring = {**done, "completed":False, "tagIds":[tag["id"]], "recurrence":"weekly", "due":str(today-timedelta(days=8))}
+    a.call("POST", "/tasks", {**recurring,"due":None}, expected=400)
+    repeated = a.call("POST", "/tasks", recurring, expected=201)
+    assert repeated["tagIds"] == [tag["id"]]
+    rid = repeated["id"]
+    completion = {"expectedDue": repeated["due"], "today":str(today)}
+    b.call("POST", "/tasks/" + rid + "/complete", completion, expected=404)
+    next_task = a.call("POST", "/tasks/" + rid + "/complete", completion)
+    assert next_task["due"] == str(today+timedelta(days=6)) and not next_task["completed"] and next_task["tagIds"] == [tag["id"]]
+    assert a.call("POST", "/tasks/" + rid + "/complete", completion)["due"] == next_task["due"]
+    # Monthly end-of-month clamps Feb 31 to its final day. Choose future January.
+    jan31 = date(today.year + 1, 1, 31)
+    monthly = a.call("POST", "/tasks", {**recurring,"recurrence":"monthly","due":str(jan31)}, expected=201)
+    feb_last = date(jan31.year,3,1)-timedelta(days=1)
+    assert a.call("POST", "/tasks/" + monthly["id"] + "/complete", {"expectedDue":str(jan31),"today":str(today)})["due"] == str(feb_last)
+    daily = a.call("POST", "/tasks", {**recurring,"recurrence":"daily","due":str(today-timedelta(days=45))}, expected=201)
+    assert a.call("POST", "/tasks/" + daily["id"] + "/complete", {"expectedDue":daily["due"],"today":str(today)})["due"] == str(today+timedelta(days=1))
+    assert a.call("DELETE", "/tasks/completed")["deletedCount"] == 0
+    a.call("DELETE", "/tags/" + tag["id"], expected=204)
+    assert all(not t["tagIds"] for t in a.call("GET", "/workspace")["tasks"])
+    assert len(a.call("GET", "/workspace")["tasks"]) == 4
+    assert b.call("GET", "/workspace")["tags"] == [other_tag]
     a.call("POST", "/auth/logout", expected=204)
     assert a.session() is None
     a.call("GET", "/workspace", expected=401)
@@ -94,8 +128,8 @@ def run():
     assert wrong == missing
     a.call("POST", "/auth/login", {**credentials, "email": credentials["email"].upper()})
     assert a.session()["email"] == credentials["email"]
-    assert len(a.call("GET", "/workspace")["tasks"]) == 1
-    print("API smoke passed: account registration, unique email, CSRF, login/logout, persistence, generic errors, owner-scoped task/project operations and bulk clearing.")
+    assert len(a.call("GET", "/workspace")["tasks"]) == 4
+    print("API smoke passed: account registration, unique email, CSRF, login/logout, persistence, generic errors, owner-scoped task/project/tag operations, project deletion, recurrence (daily/weekly/monthly, skip overdue, retry), tag relationship deletion, and bulk clearing.")
 
 
 if __name__ == "__main__":
