@@ -23,7 +23,7 @@ cleanup() {
 }
 trap cleanup EXIT
 wait_for_api() {
-  curl --retry 45 --retry-delay 1 --retry-connrefused --fail --silent --show-error "$TASKTIE_API/health"
+  curl --retry 45 --retry-delay 1 --retry-all-errors --retry-max-time 90 --max-time 5 --fail --silent --show-error "$TASKTIE_API/health"
 }
 "${compose[@]}" config -q
 "${compose[@]}" up -d --wait --wait-timeout 120
