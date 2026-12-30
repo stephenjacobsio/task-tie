@@ -9,6 +9,9 @@ on:
       version:
         type: string
         default: "0.0.0-dev"
+      revision:
+        type: string
+        default: ""
 permissions:
   contents: read
 jobs:
@@ -20,6 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.revision || github.sha }}
           persist-credentials: false
       - uses: actions/setup-dotnet@v4
         with:
@@ -30,6 +34,7 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: python3 .github/scripts/test_release.py
+      - run: bash .github/scripts/test_release_tag.sh
       - run: dotnet restore api/TaskTie.Api.csproj
       - run: dotnet build api/TaskTie.Api.csproj --no-restore -c Release -p:Version="$APP_VERSION"
       - run: npm --prefix frontend ci

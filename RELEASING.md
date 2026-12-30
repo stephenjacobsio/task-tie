@@ -1,8 +1,9 @@
 # Releasing Task Tie
 
 A merge is not a release. `main` is the stable integration branch and only an
-explicit annotated Git tag triggers publication. Git tags are the source of truth
-for published version numbers.
+explicit annotated Git tag or manual GitHub Actions release request triggers
+publication. Git tags remain the source of truth for published version numbers.
+A manual request creates the tag only after full CI passes.
 
 Use Semantic Versioning: MAJOR for breaking changes, MINOR for backwards-compatible
 features, PATCH for backwards-compatible fixes. For multiple changes since the
@@ -11,10 +12,9 @@ supported, for example `v0.1.0-rc.1`. Leading-zero numeric components and SemVer
 build metadata (`+...`) are not accepted as release refs: Docker's tag syntax
 does not support the plus sign. Keep build provenance in OCI metadata instead.
 
-Task Tie has no published versioned release yet. Once this PR is merged and its
-checks pass, the recommended first version is `v0.1.0`: it represents the existing
-working MVP and initial deployment package, rather than a claim of final stable
-API compatibility.
+The initial release is `v0.1.0`: it represents the working MVP and initial
+deployment package rather than a claim of final stable API compatibility.
+Check the GitHub Releases page to confirm when it has been published.
 
 ## Ask the assistant to release
 
@@ -24,7 +24,19 @@ the changelog and release notes; verifies tests; creates and pushes the tag;
 monitors the workflow; and verifies the GitHub release and Docker Hub images.
 It does not publish releases on its own.
 
-## Release manually
+## Release from GitHub Actions (no local Git credentials)
+
+After merging the release changelog PR and confirming main CI is green, open
+[Actions → Release](https://github.com/stephenjacobsio/task-tie/actions/workflows/release.yml),
+choose **Run workflow**, select the **main** branch, and enter the exact SemVer tag
+(e.g. `v0.1.0`) in **release_tag**. The workflow checks that the selected main
+commit is current, reruns full CI, and only then creates the annotated tag using
+its scoped GitHub Actions token. It follows the same Docker publication and
+verification steps as a pushed tag. If you need to retry, rerun the same workflow;
+an existing tag at the exact commit is accepted and never moved. If main advanced
+before creating a tag, the run stops and you may select a new commit deliberately.
+
+## Release manually with Git
 
 Prerequisites (once, no secrets in source):
 
@@ -70,10 +82,10 @@ docker pull rootiovo/task-tie:0.1.0
 docker buildx imagetools inspect rootiovo/task-tie:0.1.0
 ```
 
-The tag workflow requires strict SemVer and a commit reachable from main, runs
-the same CI inputs as PRs, builds Linux amd64/arm64, applies the tag-derived app
-version and OCI source/revision/version/license/description labels, publishes the
-exact version, and verifies a clean install of the published image. Only then
+Both release entry points require strict SemVer and a commit reachable from main, run
+the same CI inputs as PRs, build Linux amd64/arm64, apply the tag-derived app
+version and OCI source/revision/version/license/description labels, publish the
+exact version, and verify a clean install of the published image. Only then
 does it publish the GitHub release and a pinned Compose bundle. Stable releases
 also promote the corresponding `0.1`, `0`, and `latest` aliases if those tags
 would move forward. A prerelease publishes only its exact suffix. Existing exact
