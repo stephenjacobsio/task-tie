@@ -1099,3 +1099,11 @@ button {
 .calendar-repeat-legend { display:flex; align-items:center; gap:6px; color:var(--muted); font-size:12px; line-height:1.4; margin:10px 0 16px; }
 .calendar-repeat-legend svg { flex:none; color:var(--accent-text); }
 .projected-label { color:var(--muted); font-size:11px; font-style:italic; }
+
+.search-status { color: var(--muted); margin: 12px 0; font-size: 13px; }
+.search-results { list-style: none; margin: 0; padding: 0; max-height: 45vh; overflow-y: auto; }
+.search-result { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; border-radius: 7px; background: transparent; color: var(--text); text-align: left; padding: 10px; cursor: pointer; }
+.search-result:hover, .search-result:focus-visible { background: var(--hover); outline: 2px solid var(--focus); outline-offset: -2px; }
+.search-result span { min-width: 0; display: grid; gap: 4px; }
+.search-result strong, .search-result small { overflow-wrap: anywhere; }
+.search-result small { color: var(--muted); }

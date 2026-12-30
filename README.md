@@ -7,6 +7,8 @@ A simple, self-hosted task manager for organizing tasks, projects, and daily pla
 - Inbox, Today, Upcoming, and custom projects
 - Task priorities, due dates, notes, recurring tasks, and calendar
 - Tags and task filtering
+- Global task/project search (Ctrl/Cmd+K), including notes and tags
+- Quick task capture (N or sidebar Add task); press Enter to save or choose More options
 - Account signup, login, and private per-account workspaces
 - Light and dark modes
 

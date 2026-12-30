@@ -2,6 +2,11 @@
 
 Published versions are identified by Git tags and GitHub Releases.
 
+## Unreleased
+
+- Add global task and project search, with keyboard access, title ranking, and matching across notes and tags.
+- Add quick task capture from the sidebar and N shortcut, preserving the selected project/date and full task editor.
+
 ## 0.1.0 — Initial release
 
 - Simplify distribution to one Task Tie app image plus PostgreSQL.

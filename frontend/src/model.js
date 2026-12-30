@@ -18,6 +18,20 @@ export function matchesView(task, view, today = localDate()) {
   if (view === "inbox") return !task.projectId;
   return task.projectId === view;
 }
+export function countOpenTasks(tasks, projects, today = localDate()) {
+  const counts = Object.fromEntries(["inbox", "today", "upcoming", "all", "calendar", "tags", ...projects.map(project => project.id)].map(id => [id, 0]));
+  for (const task of tasks) {
+    if (task.completed) continue;
+    counts.all += 1;
+    if (!task.projectId) counts.inbox += 1;
+    else if (Object.hasOwn(counts, task.projectId)) counts[task.projectId] += 1;
+    if (task.due) {
+      counts.calendar += 1;
+      counts[task.due <= today ? "today" : "upcoming"] += 1;
+    }
+  }
+  return counts;
+}
 export function filterByTag(tasks, tagId) {
   return tagId ? tasks.filter(t => (t.tagIds || []).includes(tagId)) : tasks;
 }

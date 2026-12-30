@@ -10,9 +10,11 @@ import {
   views,
 } from "./components.jsx";
 import { Icon } from "./icons.jsx";
+import { SearchDialog } from "./SearchDialog.jsx";
+import { QuickCapture } from "./QuickCapture.jsx";
 import { CalendarView } from "./CalendarView.jsx";
 import { TagManager, TagFilter } from "./Tags.jsx";
-import { filterByTag, localDate, matchesView, tasksFor, taskDefaults } from "./model.js";
+import { countOpenTasks, filterByTag, localDate, tasksFor, taskDefaults } from "./model.js";
 import { useWorkspace } from "./useWorkspace.js";
 import { useTheme } from "./useTheme.js";
 import { useSession } from "./useSession.js";
@@ -56,8 +58,14 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
   };
   const openTask = (task) =>
     setModal({ type: "task", data: task || taskDefaults(view, today) });
+  const openQuick = () => setModal({ type: "quick-add", data: taskDefaults(view, today) });
   useEffect(() => {
     function key(e) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && !modal && !error && !loading) {
+        e.preventDefault();
+        setModal({ type: "search" });
+        return;
+      }
       if (
         e.key.toLowerCase() === "n" &&
         !modal &&
@@ -68,19 +76,14 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
         !e.target.isContentEditable
       ) {
         e.preventDefault();
-        if (!error && !loading) openTask();
+        if (!error && !loading) openQuick();
       }
       if (e.key === "Escape") setMobileOpen(false);
     }
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
   }, [modal, view, today, error, loading]);
-  const counts = Object.fromEntries(
-    [...views.map((v) => v.id), ...projects.map((p) => p.id)].map((id) => [
-      id,
-      tasks.filter((t) => !t.completed && matchesView(t, id, today)).length,
-    ]),
-  );
+  const counts = countOpenTasks(tasks, projects, today);
   const project = projects.find((p) => p.id === view);
   const current = views.find((v) => v.id === view) || {
     name: project?.name || "Inbox",
@@ -138,7 +141,7 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
         projects={projects}
         counts={counts}
         select={select}
-        onNewTask={() => !error && !loading && openTask()}
+        onNewTask={() => !error && !loading && openQuick()}
         onNewProject={() =>
           !error &&
           !loading &&
@@ -165,6 +168,7 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
             <span>{current.name}</span>
           </div>
           <div className="topbar-actions">
+            <button className="icon-button" title="Search workspace (Ctrl/⌘ K)" aria-label="Search workspace" disabled={loading || !!error} onClick={() => setModal({ type: "search" })}><Icon name="search" /></button>
             <span className="date-label">
               {new Date().toLocaleDateString(undefined, {
                 weekday: "short",
@@ -329,6 +333,8 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
           )}
         </section>
       </main>
+      {modal?.type === "quick-add" && <QuickCapture initial={modal.data} onSave={saveTask} onEdit={openTask} onClose={() => setModal(null)} projectName={projects.find(p => p.id === modal.data.projectId)?.name} />}
+      {modal?.type === "search" && <SearchDialog tasks={tasks} projects={projects} tags={tags} onClose={() => setModal(null)} onOpenTask={openTask} onOpenProject={id => { setModal(null); select(id); }} />}
       {modal?.type === "task" && (
         <TaskEditor
           initial={modal.data}
