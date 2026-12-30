@@ -1,0 +1,5 @@
+services:
+  tasktie:
+    image: task-tie:local
+    build:
+      context: .

@@ -19,13 +19,13 @@ internal static class AuthEndpoints
     public static void MapAuthEndpoints(this WebApplication app)
     {
         var auth = app.MapGroup("/api/auth");
-        auth.MapGet("/session", (HttpContext context, IAntiforgery antiforgery) =>
+        auth.MapGet("/session", (HttpContext context, IAntiforgery antiforgery, IConfiguration configuration) =>
         {
             context.Response.Headers.CacheControl = "no-store";
             var token = antiforgery.GetAndStoreTokens(context).RequestToken;
             AccountDto? user = context.User.Identity?.IsAuthenticated == true
                 ? new(context.User.AccountId(), context.User.FindFirstValue(ClaimTypes.Email)!) : null;
-            return Results.Ok(new SessionDto(user, token!));
+            return Results.Ok(new SessionDto(user, token!, configuration.GetValue<bool>("Registration:PublicDemo")));
         });
         auth.MapPost("/register", Register).RequireRateLimiting("authentication");
         auth.MapPost("/login", Login).RequireRateLimiting("authentication");
@@ -36,10 +36,21 @@ internal static class AuthEndpoints
         }).RequireAuthorization();
     }
 
-    private static async Task<IResult> Register(AuthInput input, TaskTieDb db, IPasswordHasher<Account> hasher, HttpContext context)
+    private static async Task<IResult> Register(AuthInput input, TaskTieDb db, IPasswordHasher<Account> hasher, HttpContext context, IConfiguration configuration)
     {
         if (!TryNormalizeEmail(input.Email, out var email, out var key) || !ValidPassword(input.Password))
             return Results.BadRequest(new { error = "Enter a valid email and a password between 12 and 128 characters." });
+        // A public demo gets a finite signup budget. The database lock prevents
+        // concurrent registrations from exceeding it without sharing private data.
+        var publicDemo = configuration.GetValue<bool>("Registration:PublicDemo");
+        var accountLimit = configuration.GetValue<int?>("Registration:MaxAccounts") ?? (publicDemo ? 100 : (int?)null);
+        await using var transaction = accountLimit.HasValue ? await db.Database.BeginTransactionAsync() : null;
+        if (accountLimit.HasValue)
+        {
+            await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(6729138261)");
+            if (await db.Accounts.CountAsync() >= accountLimit.Value)
+                return Results.Json(new { error = "Account signup is unavailable right now." }, statusCode: StatusCodes.Status429TooManyRequests);
+        }
         if (await db.Accounts.AnyAsync(account => account.EmailKey == key))
             return Results.BadRequest(new { error = RegistrationError });
         var account = new Account { Id = Guid.NewGuid(), Email = email, EmailKey = key, CreatedAt = DateTimeOffset.UtcNow };
@@ -50,6 +61,7 @@ internal static class AuthEndpoints
         {
             return Results.BadRequest(new { error = RegistrationError });
         }
+        if (transaction is not null) await transaction.CommitAsync();
         await SignIn(context, account);
         return Results.Ok(new AccountDto(account.Id, account.Email));
     }

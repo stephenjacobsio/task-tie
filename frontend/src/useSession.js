@@ -3,6 +3,7 @@ import { api } from "./api.js";
 
 export function useSession() {
   const [user, setUser] = useState(null);
+  const [publicDemo, setPublicDemo] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const refresh = useCallback(async () => {
@@ -10,6 +11,7 @@ export function useSession() {
     try {
       const session = await api.session();
       setUser(session.user);
+      setPublicDemo(Boolean(session.publicDemo));
       setError("");
       return session.user;
     } catch {
@@ -33,5 +35,5 @@ export function useSession() {
     await refresh();
   }
 
-  return { user, loading, error, refresh, authenticate, signOut };
+  return { user, publicDemo, loading, error, refresh, authenticate, signOut };
 }

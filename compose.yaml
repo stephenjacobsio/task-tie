@@ -1,22 +1,13 @@
 services:
-  database:
-    image: postgres:17-alpine
+  tasktie:
+    image: ${TASKTIE_IMAGE:-rootiovo/task-tie}:${TASKTIE_VERSION:-latest}
+    ports:
+      - "${TASKTIE_PORT:-8080}:8080"
     environment:
-      POSTGRES_DB: tasktie
-      POSTGRES_USER: tasktie
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tasktie_local_dev}
-    volumes:
-      - tasktie_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U tasktie -d tasktie"]
-      interval: 5s
-      timeout: 5s
-      retries: 12
-  api:
-    build: ./api
-    environment:
-      ConnectionStrings__TaskTie: Host=database;Database=tasktie;Username=tasktie;Password=${POSTGRES_PASSWORD:-tasktie_local_dev}
-      Authentication__AllowInsecureLocalCookies: "true"
+      ConnectionStrings__TaskTie: Host=database;Database=tasktie;Username=tasktie
+      Database__Password: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "${TRUST_HTTPS_PROXY:-false}"
+      Authentication__AllowInsecureLocalCookies: "${ALLOW_INSECURE_LOCAL_COOKIES:-true}"
       Authentication__KeysPath: /app/keys
     volumes:
       - tasktie_keys:/app/keys
@@ -25,16 +16,24 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "--fail", "http://localhost:8080/api/health"]
-      interval: 5s
-      timeout: 4s
+      interval: 10s
+      timeout: 5s
       retries: 12
-  frontend:
-    build: ./frontend
-    ports:
-      - "127.0.0.1:${TASKTIE_PORT:-8080}:80"
-    depends_on:
-      api:
-        condition: service_healthy
+    restart: unless-stopped
+  database:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: tasktie
+      POSTGRES_USER: tasktie
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - tasktie_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tasktie -d tasktie"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
 volumes:
   tasktie_data:
   tasktie_keys:
