@@ -147,11 +147,12 @@ export function TaskRow({
   onToggle,
   onEdit,
   busy,
+  dragHandlers,
 }) {
   const displayDue = task.occurrenceDate || task.due;
   const overdue = displayDue && displayDue < today && !task.completed && !task.projected;
   return (
-    <li className={`task-row${task.completed ? " completed" : ""}`}>
+    <li className={`task-row${task.completed ? " completed" : ""}`} {...dragHandlers}>
       <button
         className={`completion ${task.completed ? "checked" : ""}`}
         aria-label={task.projected ? `Projected repeat of ${task.title}; complete the current occurrence first` : `${task.completed ? "Reopen" : "Complete"} ${task.title}`}
@@ -248,7 +249,7 @@ export function Modal({ title, onClose, children, compact = false }) {
     </dialog>
   );
 }
-export function TaskEditor({ initial, projects, tags = [], onClose, onSave, onDelete }) {
+export function TaskEditor({ initial, projects, sections = [], tags = [], onClose, onSave, onDelete }) {
   const [draft, setDraft] = useState(() => taskEditorDraft(initial));
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -364,7 +365,7 @@ export function TaskEditor({ initial, projects, tags = [], onClose, onSave, onDe
           <select
             id="task-project"
             value={draft.projectId}
-            onChange={(e) => field("projectId", e.target.value)}
+            onChange={(e) => setDraft(prev => ({ ...prev, projectId: e.target.value, sectionId: "" }))}
           >
             <option value="">Inbox</option>
             {projects.map((p) => (
@@ -373,6 +374,13 @@ export function TaskEditor({ initial, projects, tags = [], onClose, onSave, onDe
               </option>
             ))}
           </select>
+          {draft.projectId && sections.some(s => s.projectId === draft.projectId) && <>
+            <label htmlFor="task-section">Section</label>
+            <select id="task-section" value={draft.sectionId || ""} onChange={e => field("sectionId",e.target.value)}>
+              <option value="">No section</option>
+              {sections.filter(s => s.projectId === draft.projectId).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+          </>}
           <label htmlFor="task-recurrence">Repeat</label>
           <select id="task-recurrence" value={draft.recurrence} onChange={e=>field("recurrence",e.target.value)}>
             {recurrences.map(value=><option key={value} value={value}>{value === "none" ? "Does not repeat" : value[0].toUpperCase()+value.slice(1)}</option>)}

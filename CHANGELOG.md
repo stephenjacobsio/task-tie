@@ -4,6 +4,8 @@ Published versions are identified by Git tags and GitHub Releases.
 
 ## Unreleased
 
+- Add persistent project sections, grouped lists and an optional drag-and-drop board; section deletion retains tasks. No additional hosting services.
+
 - Add global task and project search, with keyboard access, title ranking, and matching across notes and tags.
 - Add quick task capture from the sidebar and N shortcut, preserving the selected project/date and full task editor.
 

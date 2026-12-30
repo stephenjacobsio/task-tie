@@ -1107,3 +1107,13 @@ button {
 .search-result span { min-width: 0; display: grid; gap: 4px; }
 .search-result strong, .search-result small { overflow-wrap: anywhere; }
 .search-result small { color: var(--muted); }
+
+.project-sections { display: grid; gap: 20px; }
+.project-section { min-width: 0; }
+.section-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); padding: 6px 0; }
+.section-heading h3 { margin: 0; font-size: 15px; overflow-wrap:anywhere; }
+.section-heading small { color: var(--muted); font-weight: 400; }
+.project-board { display: grid; grid-auto-columns: minmax(250px, 300px); grid-auto-flow: column; gap: 14px; overflow-x: auto; padding-bottom: 12px; align-items: start; }
+.board-column { min-width: 0; background: var(--sidebar); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+.board-column .task-row { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; margin: 8px 0; }
+.board-column .task-list { border: 0; }

@@ -59,6 +59,7 @@ export const api = {
       title: task.title,
       notes: task.notes,
       projectId: task.projectId || null,
+      sectionId: task.sectionId || null,
       due: task.due || null,
       priority: task.priority,
       completed: task.completed,
@@ -76,5 +77,7 @@ export const api = {
       project.id ? "PUT" : "POST",
       { name: project.name, color: project.color },
     ),
+  saveSection: section => request(`/sections${section.id ? `/${section.id}` : ""}`, section.id ? "PUT" : "POST", {name: section.name, projectId: section.projectId}),
+  deleteSection: id => request(`/sections/${id}`, "DELETE"),
   deleteProject: (id) => request(`/projects/${id}`, "DELETE"),
 };

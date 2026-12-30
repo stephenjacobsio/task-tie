@@ -7,6 +7,7 @@ A simple, self-hosted task manager for organizing tasks, projects, and daily pla
 - Inbox, Today, Upcoming, and custom projects
 - Task priorities, due dates, notes, recurring tasks, and calendar
 - Tags and task filtering
+- Project sections and optional board view with drag-and-drop task moves; use the editor to move tasks with a keyboard
 - Global task/project search (Ctrl/Cmd+K), including notes and tags
 - Quick task capture (N or sidebar Add task); press Enter to save or choose More options
 - Account signup, login, and private per-account workspaces
@@ -68,7 +69,7 @@ part of a routine app upgrade. PostgreSQL ignores password initialization settin
 for an existing data volume, so use your original password (including an old
 local-development default if applicable) until you rotate it in PostgreSQL.
 
-On rollback, pin the earlier exact image only if the database schema is compatible.
+On rollback, pin the earlier exact image only if the database schema is compatible. After using project sections, restore a matching backup before downgrading to an image that does not understand sections.
 If it is not, restore the matching backup; never delete the live database as a
 rollback shortcut.
 
