@@ -12,6 +12,7 @@ import {
 import { Icon } from "./icons.jsx";
 import { SearchDialog } from "./SearchDialog.jsx";
 import { QuickCapture } from "./QuickCapture.jsx";
+import { SectionEditor, ProjectSections } from "./ProjectSections.jsx";
 import { CalendarView } from "./CalendarView.jsx";
 import { TagManager, TagFilter } from "./Tags.jsx";
 import { countOpenTasks, filterByTag, localDate, tasksFor, taskDefaults } from "./model.js";
@@ -32,7 +33,7 @@ function App() {
 function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
   const workspace = useWorkspace(refreshSession);
   const { data, loading, error } = workspace;
-  const { tasks, projects, tags = [] } = data;
+  const { tasks, projects, tags = [], sections = [] } = data;
   const [view, setView] = useState("today"),
     [showCompleted, setShowCompleted] = useState(false),
     [modal, setModal] = useState(null),
@@ -40,7 +41,8 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
     [mobileOpen, setMobileOpen] = useState(false),
     [busy, setBusy] = useState(null),
     [today, setToday] = useState(localDate),
-    [tagFilter, setTagFilter] = useState("");
+    [tagFilter, setTagFilter] = useState(""),
+    [board,setBoard]=useState(false);
   useEffect(() => {
     const interval = setInterval(() => setToday(localDate()), 30000);
     return () => clearInterval(interval);
@@ -54,6 +56,7 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
     setView(id);
     setTagFilter("");
     setShowCompleted(false);
+    setBoard(false);
     setMobileOpen(false);
   };
   const openTask = (task) =>
@@ -111,6 +114,13 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
     } finally {
       setBusy(null);
     }
+  };
+  const moveTask = async (task, sectionId) => {
+    setBusy(task.id);
+    try {
+      await workspace.saveTask({...task,sectionId});
+      setToast("Task moved");
+    } catch(error) { setToast(error.message); } finally { setBusy(null); }
   };
   const saveTask = async (task) => {
     await workspace.saveTask(task);
@@ -195,6 +205,10 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
             </div>
             <div className="view-actions">
               {!loading && !error && view !== "tags" && tags.length > 0 && <TagFilter tags={tags} value={tagFilter} onChange={setTagFilter}/>}
+              {project && <>
+                <button className="secondary" aria-pressed={board} onClick={()=>setBoard(value=>!value)}>{board?"List view":"Board view"}</button>
+                <button className="secondary" onClick={()=>setModal({type:"section",data:{projectId:project.id,name:""}})}>Add section</button>
+              </>}
               {project && (
                 <button
                   className="secondary"
@@ -281,7 +295,9 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
                   </button>
                 </div>
               </div>
-              {visible.length ? (
+              {project && (board || sections.some(section=>section.projectId===project.id)) ? (
+                <ProjectSections project={project} tasks={visible} sections={sections} tags={tags} today={today} busy={busy} board={board} onToggle={toggle} onEdit={openTask} onAdd={id=>openTask({...taskDefaults(project.id,today),sectionId:id})} onEditSection={data=>setModal({type:"section",data})} onMove={moveTask}/>
+              ) : visible.length ? (
                 <ul className="task-list">
                   {visible.map((task) => (
                     <TaskRow
@@ -335,10 +351,12 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
       </main>
       {modal?.type === "quick-add" && <QuickCapture initial={modal.data} onSave={saveTask} onEdit={openTask} onClose={() => setModal(null)} projectName={projects.find(p => p.id === modal.data.projectId)?.name} />}
       {modal?.type === "search" && <SearchDialog tasks={tasks} projects={projects} tags={tags} onClose={() => setModal(null)} onOpenTask={openTask} onOpenProject={id => { setModal(null); select(id); }} />}
+      {modal?.type === "section" && <SectionEditor initial={modal.data} onClose={()=>setModal(null)} onSave={workspace.saveSection} onDelete={workspace.deleteSection}/>}
       {modal?.type === "task" && (
         <TaskEditor
           initial={modal.data}
           projects={projects}
+          sections={sections}
           tags={tags}
           onClose={() => setModal(null)}
           onSave={saveTask}

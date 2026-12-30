@@ -58,8 +58,8 @@ def run():
         assert guest.call("GET", "/auth/session")["publicDemo"]
         guest.session()
         guest.call("POST", "/auth/register", {**credentials, "email": "over-limit@example.invalid"}, expected=429)
-    assert a.call("GET", "/workspace") == {"projects": [], "tasks": [], "tags": []}
-    assert b.call("GET", "/workspace") == {"projects": [], "tasks": [], "tags": []}
+    assert a.call("GET", "/workspace") == {"projects": [], "tasks": [], "tags": [], "sections": []}
+    assert b.call("GET", "/workspace") == {"projects": [], "tasks": [], "tags": [], "sections": []}
     project_input = {"name": "Smoke project", "color": "blue"}
     a.call("POST", "/projects", project_input, expected=400, csrf=False)
     project = a.call("POST", "/projects", project_input, expected=201)
@@ -76,6 +76,20 @@ def run():
             "due": "2026-12-25", "priority": "high", "completed": False}
     a.call("POST", "/tasks", {**task, "title": " "}, expected=400)
     b.call("POST", "/tasks", task, expected=400)
+    section = a.call("POST", "/sections", {"name": "To Do", "projectId": pid}, expected=201)
+    sid = section["id"]
+    a.call("POST", "/sections", {"name": "to do", "projectId": pid}, expected=409)
+    b.call("POST", "/sections", {"name": "Other", "projectId": pid}, expected=404)
+    b.call("PUT", "/sections/" + sid, {"name": "Other", "projectId": pid}, expected=404)
+    b.call("DELETE", "/sections/" + sid, expected=404)
+    a.call("POST", "/tasks", {**task, "projectId": None, "sectionId": sid}, expected=400)
+    grouped = a.call("POST", "/tasks", {**task, "sectionId": sid}, expected=201)
+    assert grouped["sectionId"] == sid
+    a.call("PUT", "/sections/" + sid, {"name": "Renamed section", "projectId": pid})
+    assert a.call("GET", "/workspace")["sections"][0]["name"] == "Renamed section"
+    a.call("DELETE", "/sections/" + sid, expected=204)
+    assert next(t for t in a.call("GET", "/workspace")["tasks"] if t["id"] == grouped["id"])["sectionId"] is None
+    a.call("DELETE", "/tasks/" + grouped["id"], expected=204)
     created = a.call("POST", "/tasks", task, expected=201)
     tid = created["id"]
     assert created["projectId"] == pid and created["due"] == "2026-12-25"
@@ -83,8 +97,13 @@ def run():
     b.call("DELETE", "/tasks/" + tid, expected=404)
     a.call("PUT", "/tasks/" + tid, {**task, "completed": True})
     a.call("PUT", "/tasks/" + tid, task)
+    last_section = a.call("POST", "/sections", {"name":"Last section","projectId":pid}, expected=201)
+    a.call("PUT", "/tasks/" + tid, {**task, "sectionId": last_section["id"]})
     a.call("DELETE", "/projects/" + pid, expected=204)
-    assert a.call("GET", "/workspace")["tasks"][0]["projectId"] is None
+    deleted_project_workspace = a.call("GET", "/workspace")
+    assert deleted_project_workspace["tasks"][0]["projectId"] is None
+    assert deleted_project_workspace["tasks"][0]["sectionId"] is None
+    assert deleted_project_workspace["sections"] == []
     a.call("DELETE", "/tasks/" + tid, expected=204)
     done = {**task, "projectId": None, "completed": True}
     a.call("POST", "/tasks", done, expected=201)
@@ -146,7 +165,7 @@ def run():
     a.call("POST", "/auth/login", {**credentials, "email": credentials["email"].upper()})
     assert a.session()["email"] == credentials["email"]
     assert len(a.call("GET", "/workspace")["tasks"]) == 4
-    print("API smoke passed: account registration, unique email, CSRF, login/logout, persistence, generic errors, owner-scoped task/project/tag operations, project deletion, recurrence (daily/weekly/monthly, skip overdue, retry), tag relationship deletion, and bulk clearing.")
+    print("API smoke passed: account registration, unique email, CSRF, login/logout, persistence, generic errors, owner-scoped task/project/tag/section operations, project deletion, recurrence (daily/weekly/monthly, skip overdue, retry), tag relationship deletion, and bulk clearing.")
 
 
 if __name__ == "__main__":

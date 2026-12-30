@@ -17,6 +17,15 @@ sealed class Project
     public string NameKey { get; set; } = "";
     public string Color { get; set; } = "blue";
 }
+sealed class ProjectSection
+{
+    public Guid Id { get; set; }
+    public Guid OwnerId { get; set; }
+    public Guid ProjectId { get; set; }
+    public string Name { get; set; } = "";
+    public string NameKey { get; set; } = "";
+    public DateTimeOffset CreatedAt { get; set; }
+}
 sealed class TaskItem
 {
     public Guid Id { get; set; }
@@ -24,6 +33,7 @@ sealed class TaskItem
     public string Title { get; set; } = "";
     public string Notes { get; set; } = "";
     public Guid? ProjectId { get; set; }
+    public Guid? SectionId { get; set; }
     public DateOnly? Due { get; set; }
     public string Priority { get; set; } = "none";
     public bool Completed { get; set; }

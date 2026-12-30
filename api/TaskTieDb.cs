@@ -6,6 +6,7 @@ sealed class TaskTieDb(DbContextOptions<TaskTieDb> options) : DbContext(options)
 {
     public DbSet<Account> Accounts => Set<Account>();
     public DbSet<Project> Projects => Set<Project>();
+    public DbSet<ProjectSection> Sections => Set<ProjectSection>();
     public DbSet<TaskItem> Tasks => Set<TaskItem>();
     public DbSet<Tag> Tags => Set<Tag>();
     protected override void OnModelCreating(ModelBuilder model)
@@ -31,6 +32,14 @@ sealed class TaskTieDb(DbContextOptions<TaskTieDb> options) : DbContext(options)
             right => right.HasOne<Tag>().WithMany().HasForeignKey("TagId").OnDelete(DeleteBehavior.Cascade),
             left => left.HasOne<TaskItem>().WithMany().HasForeignKey("TaskId").OnDelete(DeleteBehavior.Cascade),
             join => join.HasKey("TaskId", "TagId"));
+        model.Entity<ProjectSection>().ToTable("Sections");
+        model.Entity<ProjectSection>().Property(s => s.Name).HasMaxLength(50);
+        model.Entity<ProjectSection>().Property(s => s.NameKey).HasMaxLength(50);
+        model.Entity<ProjectSection>().HasOne<Account>().WithMany().HasForeignKey(s => s.OwnerId).OnDelete(DeleteBehavior.Restrict);
+        model.Entity<ProjectSection>().HasOne<Project>().WithMany().HasForeignKey(s => s.ProjectId).OnDelete(DeleteBehavior.Cascade);
+        model.Entity<ProjectSection>().HasIndex(s => new { s.ProjectId, s.NameKey }).IsUnique();
+        model.Entity<ProjectSection>().HasIndex(s => s.OwnerId);
+        model.Entity<TaskItem>().HasOne<ProjectSection>().WithMany().HasForeignKey(t => t.SectionId).OnDelete(DeleteBehavior.SetNull);
         model.Entity<TaskItem>().HasOne<Project>().WithMany().HasForeignKey(t => t.ProjectId).OnDelete(DeleteBehavior.SetNull);
     }
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "./api.js";
 export function useWorkspace(onUnauthenticated) {
-  const [data, setData] = useState({ projects: [], tasks: [], tags: [] });
+  const [data, setData] = useState({ projects: [], tasks: [], tags: [], sections: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const reload = useCallback(async () => {
@@ -63,10 +63,20 @@ export function useWorkspace(onUnauthenticated) {
     setData((prev) => ({
       ...prev,
       projects: prev.projects.filter((p) => p.id !== id),
+      sections: (prev.sections || []).filter(s => s.projectId !== id),
       tasks: prev.tasks.map((t) =>
-        t.projectId === id ? { ...t, projectId: null } : t,
+        t.projectId === id ? { ...t, projectId: null, sectionId: null } : t,
       ),
     }));
+  };
+  const saveSection = async (section) => {
+    const saved = await authorized(() => api.saveSection(section));
+    setData(prev => ({ ...prev, sections: section.id ? prev.sections.map(s => s.id === saved.id ? saved : s) : [...(prev.sections || []), saved] }));
+    return saved;
+  };
+  const deleteSection = async id => {
+    await authorized(() => api.deleteSection(id));
+    setData(prev => ({...prev, sections: prev.sections.filter(s => s.id !== id), tasks: prev.tasks.map(t => t.sectionId === id ? {...t,sectionId:null} : t)}));
   };
   const saveTag = async (tag) => {
     const result = await authorized(() => api.saveTag(tag));
@@ -87,6 +97,8 @@ export function useWorkspace(onUnauthenticated) {
     clearCompleted,
     saveProject,
     deleteProject,
+    saveSection,
+    deleteSection,
     saveTag,
     deleteTag,
   };

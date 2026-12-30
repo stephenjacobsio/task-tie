@@ -39,6 +39,18 @@ internal static class SchemaUpgrade
                 PRIMARY KEY ("TaskId", "TagId")
             );
             CREATE INDEX IF NOT EXISTS "IX_TaskTags_TagId" ON "TaskTags" ("TagId");
+            CREATE TABLE IF NOT EXISTS "Sections" (
+                "Id" uuid PRIMARY KEY,
+                "OwnerId" uuid NOT NULL REFERENCES "Accounts" ("Id") ON DELETE RESTRICT,
+                "ProjectId" uuid NOT NULL REFERENCES "Projects" ("Id") ON DELETE CASCADE,
+                "Name" character varying(50) NOT NULL,
+                "NameKey" character varying(50) NOT NULL,
+                "CreatedAt" timestamp with time zone NOT NULL
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS "IX_Sections_ProjectId_NameKey" ON "Sections" ("ProjectId", "NameKey");
+            CREATE INDEX IF NOT EXISTS "IX_Sections_OwnerId" ON "Sections" ("OwnerId");
+            ALTER TABLE "Tasks" ADD COLUMN IF NOT EXISTS "SectionId" uuid NULL REFERENCES "Sections" ("Id") ON DELETE SET NULL;
+            CREATE INDEX IF NOT EXISTS "IX_Tasks_SectionId" ON "Tasks" ("SectionId");
             """);
         await transaction.CommitAsync();
     }
