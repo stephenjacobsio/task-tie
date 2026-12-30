@@ -19,8 +19,8 @@ hosting. No cloud service is needed for local development or self-hosting.
 ## Self-host with Docker Compose
 
 Install Docker Desktop (or Docker Engine and Compose). Download the Compose bundle
-from [GitHub Releases](https://github.com/stephenjacobsio/task-tie/releases) when
-the first version is published, extract it, and open that directory:
+from [GitHub Releases](https://github.com/stephenjacobsio/task-tie/releases),
+extract it, and open that directory:
 
 ```bash
 cp .env.example .env
@@ -162,7 +162,7 @@ The external database persists independently, subject to its provider's limits.
 Use short-lived branches and pull requests into `main`. CI builds and tests each
 PR and main commit but does not publish releases. See [CONTRIBUTING.md](CONTRIBUTING.md),
 [RELEASING.md](RELEASING.md), and [CHANGELOG.md](CHANGELOG.md) for the conventions
-and the explicit tag-triggered release process.
+and the explicit release process (GitHub Actions button or annotated Git tag).
 
 ## License
 

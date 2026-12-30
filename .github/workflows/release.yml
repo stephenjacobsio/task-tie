@@ -1,8 +1,14 @@
 name: Release
-run-name: Release ${{ github.ref_name }}
+run-name: Release ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag, e.g. v0.1.0 (must be SemVer)'
+        required: true
+        type: string
 permissions:
   contents: read
 concurrency:
@@ -15,6 +21,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
       revision: ${{ steps.version.outputs.revision }}
+      tag: ${{ steps.version.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,12 +30,14 @@ jobs:
       - name: Validate SemVer and main ancestry
         id: version
         env:
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+          RELEASE_EVENT: ${{ github.event_name }}
+          RELEASE_REF: ${{ github.ref }}
         run: |
           version=$(python3 .github/scripts/release.py validate)
           revision=$(git rev-parse HEAD)
-          git merge-base --is-ancestor "$revision" origin/main
-          printf 'version=%s\nrevision=%s\n' "$version" "$revision" >> "$GITHUB_OUTPUT"
+          RELEASE_SHA="$revision" bash .github/scripts/release-tag.sh check
+          printf 'version=%s\nrevision=%s\ntag=%s\n' "$version" "$revision" "$RELEASE_TAG" >> "$GITHUB_OUTPUT"
 
   # The same validation is used by PRs; tagged releases do not bypass it.
   test:
@@ -36,21 +45,44 @@ jobs:
     uses: ./.github/workflows/ci.yml
     with:
       version: ${{ needs.validate.outputs.version }}
+      revision: ${{ needs.validate.outputs.revision }}
+
+  # A dispatch creates an annotated tag only after the exact commit passed CI.
+  # GITHUB_TOKEN pushes do not trigger another workflow run, so continue here.
+  ensure-tag:
+    needs: [validate, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.validate.outputs.revision }}
+          fetch-depth: 0
+      - name: Create or verify the immutable release tag
+        env:
+          RELEASE_TAG: ${{ needs.validate.outputs.tag }}
+          RELEASE_SHA: ${{ needs.validate.outputs.revision }}
+          RELEASE_EVENT: ${{ github.event_name }}
+          RELEASE_REF: ${{ github.ref }}
+        run: bash .github/scripts/release-tag.sh ensure
 
   publish:
-    needs: [validate, test]
+    needs: [validate, ensure-tag]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     outputs:
       digest: ${{ steps.verify.outputs.digest }}
     env:
       APP_VERSION: ${{ needs.validate.outputs.version }}
-      RELEASE_TAG: ${{ github.ref_name }}
+      RELEASE_TAG: ${{ needs.validate.outputs.tag }}
       RELEASE_SHA: ${{ needs.validate.outputs.revision }}
       DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE || 'rootiovo/task-tie' }}
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ needs.validate.outputs.revision }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -97,7 +129,7 @@ jobs:
           bash .github/scripts/compose-smoke.sh
 
   release:
-    needs: [validate, publish]
+    needs: [validate, ensure-tag, publish]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -105,13 +137,14 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       APP_VERSION: ${{ needs.validate.outputs.version }}
-      RELEASE_TAG: ${{ github.ref_name }}
+      RELEASE_TAG: ${{ needs.validate.outputs.tag }}
       RELEASE_SHA: ${{ needs.validate.outputs.revision }}
       DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE || 'rootiovo/task-tie' }}
       DIGEST: ${{ needs.publish.outputs.digest }}
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ needs.validate.outputs.revision }}
           persist-credentials: false
       - uses: docker/setup-buildx-action@v4
       - name: Plan monotonic aliases

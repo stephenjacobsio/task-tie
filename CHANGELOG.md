@@ -1,9 +1,8 @@
 # Changelog
 
-Published versions are identified by Git tags and GitHub Releases. There have
-been no versioned releases yet.
+Published versions are identified by Git tags and GitHub Releases.
 
-## Unreleased
+## 0.1.0 — Initial release
 
 - Simplify distribution to one Task Tie app image plus PostgreSQL.
 - Keep signup, login, and private per-account task/project/tag workspaces; add a
@@ -12,3 +11,7 @@ been no versioned releases yet.
   automatic production deployment.
 - Add pull-request CI and explicit semantic-versioned release automation for
   Docker Hub, with a version-pinned Compose download.
+- Support a main-only manual release request in GitHub Actions, which validates
+  and tests source before creating the version tag.
+- Include the MVP's Inbox, Today, Upcoming, projects, priorities, due dates,
+  notes, recurring tasks, calendar, tags, and light/dark themes.
