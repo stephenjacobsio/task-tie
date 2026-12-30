@@ -35,6 +35,7 @@ export function AuthScreen({ theme, toggleTheme, session }) {
       <p className="eyebrow">YOUR PERSONAL WORKSPACE</p>
       <h1 id="auth-title">{register ? "Create your account" : "Welcome back"}</h1>
       <p className="auth-description">{register ? "Start organizing your tasks in your own, private workspace." : "Sign in to keep your tasks and projects organized."}</p>
+      {session.publicDemo && <p className="auth-description">Public portfolio demo. Use a unique test password and sample information only. Accounts and tasks may be reset; there is no email verification or password recovery.</p>}
       {session.loading ? <p className="loading" role="status">Checking your session…</p> : session.error ? <div role="alert" className="connection-error"><p>{session.error}</p><button type="button" className="secondary" onClick={session.refresh}>Retry connection</button></div> :
       <form className="auth-form" onSubmit={submit}>
         <label htmlFor="auth-email">Email address</label>

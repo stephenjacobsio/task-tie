@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using System.Reflection;
 using Npgsql;
 using System.Security.Claims;
 
@@ -8,9 +9,9 @@ internal static class WorkspaceEndpoints
 {
     public static void MapWorkspaceEndpoints(this WebApplication app)
     {
-        var api = app.MapGroup("/api").RequireAuthorization();
+        var api = app.MapGroup("/api").RequireAuthorization().RequireRateLimiting("workspace");
         api.MapGet("/health", async (TaskTieDb db) => await db.Database.CanConnectAsync()
-            ? Results.Ok(new { status = "healthy" }) : Results.StatusCode(503)).AllowAnonymous();
+            ? Results.Ok(new { status = "healthy", version = typeof(WorkspaceEndpoints).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] }) : Results.StatusCode(503)).AllowAnonymous().DisableRateLimiting();
         api.MapGet("/workspace", async (TaskTieDb db, ClaimsPrincipal user) =>
         {
             var ownerId = user.AccountId();

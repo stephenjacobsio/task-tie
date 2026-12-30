@@ -10,7 +10,7 @@ record TaskDto(Guid Id, string Title, string Notes, Guid? ProjectId, DateOnly? D
 
 record AuthInput(string? Email, string? Password);
 record AccountDto(Guid Id, string Email);
-record SessionDto(AccountDto? User, string CsrfToken);
+record SessionDto(AccountDto? User, string CsrfToken, bool PublicDemo);
 
 record TagInput(string? Name);
 record TagDto(Guid Id, string Name);

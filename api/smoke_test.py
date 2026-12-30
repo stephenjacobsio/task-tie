@@ -45,7 +45,7 @@ def run():
     assert a.call("GET", "/health")["status"] == "healthy"
     assert a.session() is None
     a.call("GET", "/workspace", expected=401)
-    credentials = {"email": f"smoke-{uuid.uuid4().hex}@example.invalid", "password": "Disposable-test-password-123"}
+    credentials = {"email": os.environ.get("TASKTIE_TEST_EMAIL", f"smoke-{uuid.uuid4().hex}@example.invalid"), "password": "Disposable-test-password-123"}
     a.call("POST", "/auth/register", credentials, expected=400, csrf=False)
     a.call("POST", "/auth/register", credentials)
     assert a.session()["email"] == credentials["email"]
@@ -54,6 +54,10 @@ def run():
     credentials_b = {**credentials, "email": f"smoke-{uuid.uuid4().hex}@example.invalid"}
     b.call("POST", "/auth/register", credentials_b)
     assert b.session()["email"] == credentials_b["email"]
+    if os.environ.get("TASKTIE_TEST_DEMO") == "1":
+        assert guest.call("GET", "/auth/session")["publicDemo"]
+        guest.session()
+        guest.call("POST", "/auth/register", {**credentials, "email": "over-limit@example.invalid"}, expected=429)
     assert a.call("GET", "/workspace") == {"projects": [], "tasks": [], "tags": []}
     assert b.call("GET", "/workspace") == {"projects": [], "tasks": [], "tags": []}
     project_input = {"name": "Smoke project", "color": "blue"}
