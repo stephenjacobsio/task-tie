@@ -1117,3 +1117,14 @@ button {
 .board-column { min-width: 0; background: var(--sidebar); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
 .board-column .task-row { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; margin: 8px 0; }
 .board-column .task-list { border: 0; }
+
+/* View options share the existing modal, controls, and theme tokens. */
+.view-options-button { display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
+.view-option-field { display:grid; gap:6px; margin:16px 0; }
+.view-option-field select { width:100%; }
+.view-task-groups { display:grid; gap:18px; }
+.view-task-group { min-width:0; }
+@media(max-width:650px) {
+  .task-toolbar { align-items:flex-start; gap:8px; flex-wrap:wrap; }
+  .task-toolbar .toolbar-actions { flex-wrap:wrap; }
+}

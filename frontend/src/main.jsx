@@ -15,8 +15,11 @@ import { QuickCapture } from "./QuickCapture.jsx";
 import { SectionEditor, ProjectSections } from "./ProjectSections.jsx";
 import { CalendarView } from "./CalendarView.jsx";
 import { TagManager, TagFilter } from "./Tags.jsx";
-import { countOpenTasks, filterByTag, localDate, tasksFor, taskDefaults } from "./model.js";
+import { countOpenTasks, filterByTag, localDate, taskDefaults } from "./model.js";
 import { useWorkspace } from "./useWorkspace.js";
+import { ViewOptions } from "./ViewOptions.jsx";
+import { useViewOptions } from "./useViewOptions.js";
+import { groupViewTasks, hasViewFilters, selectViewTasks } from "./viewOptions.js";
 import { useTheme } from "./useTheme.js";
 import { useSession } from "./useSession.js";
 import { AuthScreen } from "./AuthScreen.jsx";
@@ -86,6 +89,7 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
   }, [modal, view, today, error, loading]);
+  const [viewOptions, setViewOptions] = useViewOptions(user.id, view);
   const counts = countOpenTasks(tasks, projects, today);
   const project = projects.find((p) => p.id === view);
   const current = views.find((v) => v.id === view) || {
@@ -94,11 +98,14 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
   };
   const completedAcrossWorkspace = tasks.filter((task) => task.completed).length;
   const filteredTasks = filterByTag(tasks, tagFilter);
-  const all = tasksFor(filteredTasks, view, today),
+  const all = selectViewTasks(filteredTasks, view, today, viewOptions),
     completed = all.filter((t) => t.completed).length,
     open = all.length - completed,
     progress = all.length ? Math.round((completed / all.length) * 100) : 0,
     visible = showCompleted ? all : all.filter((t) => !t.completed);
+  const hasFilters = hasViewFilters(viewOptions) || !!tagFilter;
+  const groups = groupViewTasks(visible, project ? "none" : viewOptions.group, projects, today);
+  const projectById = new Map(projects.map(item => [item.id, item]));
   const toggle = async (task) => {
     setBusy(task.id);
     try {
@@ -277,6 +284,9 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
                   Tasks <span>{visible.length}</span>
                 </h2>
                 <div className="toolbar-actions">
+                  <button className="text-button view-options-button" onClick={() => setModal({ type: "view-options" })}>
+                    <Icon name="filter" size={15}/> View options{hasViewFilters(viewOptions) ? " · Filtered" : (viewOptions.sort !== "default" || viewOptions.group !== "none") ? " · Custom" : ""}
+                  </button>
                   <button
                     className="text-button"
                     aria-pressed={showCompleted}
@@ -295,24 +305,37 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
                   </button>
                 </div>
               </div>
-              {project && (board || sections.some(section=>section.projectId===project.id)) ? (
+              {hasFilters && !all.length ? (
+                <div className="empty-state">
+                  <h3>No matching tasks</h3>
+                  <p>Try changing or clearing your filters.</p>
+                  <button className="secondary" onClick={() => { setViewOptions({...viewOptions, date:"all", priority:"all"}); setTagFilter(""); }}>Clear filters</button>
+                </div>
+              ) : project && (board || sections.some(section=>section.projectId===project.id)) ? (
                 <ProjectSections project={project} tasks={visible} sections={sections} tags={tags} today={today} busy={busy} board={board} onToggle={toggle} onEdit={openTask} onAdd={id=>openTask({...taskDefaults(project.id,today),sectionId:id})} onEditSection={data=>setModal({type:"section",data})} onMove={moveTask}/>
               ) : visible.length ? (
-                <ul className="task-list">
-                  {visible.map((task) => (
-                    <TaskRow
-                      key={task.id}
-                      task={task}
-                      tags={tags}
-                      project={projects.find((p) => p.id === task.projectId)}
-                      today={today}
-                      showProject={["all", "today", "upcoming"].includes(view)}
-                      onToggle={toggle}
-                      onEdit={openTask}
-                      busy={busy === task.id}
-                    />
+                <div className="view-task-groups">
+                  {groups.map(group => (
+                    <section key={group.id ?? "inbox"} className="view-task-group" aria-label={group.name || "Tasks"}>
+                      {group.name && <header className="section-heading"><h3>{group.name} <small>{group.tasks.length}</small></h3></header>}
+                      <ul className="task-list">
+                        {group.tasks.map(task => (
+                          <TaskRow
+                            key={task.id}
+                            task={task}
+                            tags={tags}
+                            project={projectById.get(task.projectId)}
+                            today={today}
+                            showProject={viewOptions.group !== "project" && ["all", "today", "upcoming"].includes(view)}
+                            onToggle={toggle}
+                            onEdit={openTask}
+                            busy={busy === task.id}
+                          />
+                        ))}
+                      </ul>
+                    </section>
                   ))}
-                </ul>
+                </div>
               ) : (
                 <div className="empty-state">
                   <div className="empty-illustration" aria-hidden="true">
@@ -378,6 +401,7 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
           onClear={clearCompleted}
         />
       )}
+      {modal?.type === "view-options" && <ViewOptions initial={viewOptions} allowGrouping={!project} onApply={setViewOptions} onClose={() => setModal(null)}/>}
       {modal?.type === "help" && <Help onClose={() => setModal(null)} />}
       <div
         className={`toast${toast ? " visible" : ""}`}
