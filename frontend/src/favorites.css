@@ -1,0 +1,12 @@
+/* Favorites are shortcuts to the existing project and tag records. */
+.sidebar-collections { flex:1; min-height:0; overflow:auto; }
+.sidebar-collections .project-list { overflow:visible; }
+.sidebar-collections .projects-heading { margin-top:20px; }
+.favorites-heading { min-height:34px; }
+.favorite-nav-row { display:flex; align-items:center; gap:2px; }
+.favorite-nav-row .nav-item { flex:1; min-width:0; }
+.favorite-nav-row .favorite-button { flex:none; width:30px; min-width:30px; height:30px; }
+.favorite-button[aria-pressed="true"] { color:var(--accent-text); }
+.favorite-button[aria-pressed="true"] svg { fill:currentColor; }
+.favorite-tag-icon { width:18px; margin:0 1px; flex-shrink:0; display:grid; place-items:center; color:hsl(var(--tag-hue) 55% 42%); }
+:root[data-theme="dark"] .favorite-tag-icon { color:hsl(var(--tag-hue) 70% 72%); }

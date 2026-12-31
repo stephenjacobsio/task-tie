@@ -50,3 +50,13 @@ test("Ordinary registration errors do not retry or discard the response", async 
   await assert.rejects(api.register({email:"qa@example.invalid",password:"test-only-password"}),/Unable to create account/);
   assert.equal(fetch.mock.calls.length,1);
 });
+
+test("Favorites use explicit idempotent updates without editing project or tag details", async (context) => {
+  const fetch = context.mock.method(globalThis, "fetch", async () => new Response(null, { status: 204 }));
+  assert.equal(await api.setProjectFavorite("project-id", true), null);
+  assert.equal(await api.setTagFavorite("tag-id", false), null);
+  assert.deepEqual(fetch.mock.calls.map(call => [call.arguments[0], call.arguments[1].method, JSON.parse(call.arguments[1].body)]), [
+    ["/api/projects/project-id/favorite", "PUT", { isFavorite: true }],
+    ["/api/tags/tag-id/favorite", "PUT", { isFavorite: false }],
+  ]);
+});

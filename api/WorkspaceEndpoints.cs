@@ -18,10 +18,10 @@ internal static class WorkspaceEndpoints
             var tasks = await db.Tasks.AsNoTracking().Include(t => t.Tags).Where(t => t.OwnerId == ownerId)
                 .OrderBy(t => t.CreatedAt).ToListAsync();
             return Results.Ok(new {
-                projects = await db.Projects.AsNoTracking().Where(p => p.OwnerId == ownerId).OrderBy(p => p.Name).Select(p => new ProjectDto(p.Id, p.Name, p.Color)).ToListAsync(),
+                projects = await db.Projects.AsNoTracking().Where(p => p.OwnerId == ownerId).OrderBy(p => p.Name).Select(p => new ProjectDto(p.Id, p.Name, p.Color, p.IsFavorite)).ToListAsync(),
                 tasks = tasks.Select(TaskDto.From),
                 sections = await db.Sections.AsNoTracking().Where(s => s.OwnerId == ownerId).OrderBy(s => s.CreatedAt).ThenBy(s => s.Id).Select(s => new SectionDto(s.Id, s.ProjectId, s.Name)).ToListAsync(),
-                tags = await db.Tags.AsNoTracking().Where(t => t.OwnerId == ownerId).OrderBy(t => t.Name).Select(t => new TagDto(t.Id, t.Name)).ToListAsync()
+                tags = await db.Tags.AsNoTracking().Where(t => t.OwnerId == ownerId).OrderBy(t => t.Name).Select(t => new TagDto(t.Id, t.Name, t.IsFavorite)).ToListAsync()
             });
         });
 
@@ -34,7 +34,7 @@ internal static class WorkspaceEndpoints
             db.Projects.Add(project);
             try { await db.SaveChangesAsync(); }
             catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation }) { return Results.Conflict(new { error = "That project name already exists." }); }
-            return Results.Created($"/api/projects/{project.Id}", new ProjectDto(project.Id, project.Name, project.Color));
+            return Results.Created($"/api/projects/{project.Id}", new ProjectDto(project.Id, project.Name, project.Color, project.IsFavorite));
         });
         api.MapPut("/projects/{id:guid}", async (Guid id, ProjectInput input, TaskTieDb db, ClaimsPrincipal user) => {
             var ownerId = user.AccountId();
@@ -46,7 +46,7 @@ internal static class WorkspaceEndpoints
             project.Name = input.Name.Trim(); project.NameKey = normalized; project.Color = input.Color!;
             try { await db.SaveChangesAsync(); }
             catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation }) { return Results.Conflict(new { error = "That project name already exists." }); }
-            return Results.Ok(new ProjectDto(project.Id, project.Name, project.Color));
+            return Results.Ok(new ProjectDto(project.Id, project.Name, project.Color, project.IsFavorite));
         });
         api.MapDelete("/projects/{id:guid}", async (Guid id, TaskTieDb db, ClaimsPrincipal user) => {
             var ownerId = user.AccountId();
@@ -74,6 +74,7 @@ internal static class WorkspaceEndpoints
         });
         api.MapPost("/tasks/{id:guid}/complete", RecurringTasks.Complete);
         api.MapTagEndpoints();
+        api.MapFavoriteEndpoints();
         api.MapSectionEndpoints();
         // One database statement deletes only rows that are completed when the request executes.
         api.MapDelete("/tasks/completed", async (TaskTieDb db, ClaimsPrincipal user) =>

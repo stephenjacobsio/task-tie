@@ -87,6 +87,14 @@ export function useWorkspace(onUnauthenticated) {
     await authorized(() => api.deleteTag(id));
     setData(prev => ({...prev, tags: prev.tags.filter(t=>t.id !== id), tasks: prev.tasks.map(t=>({...t, tagIds: (t.tagIds || []).filter(tagId=>tagId!==id)}))}));
   };
+  const setProjectFavorite = async (id, isFavorite) => {
+    await authorized(() => api.setProjectFavorite(id, isFavorite));
+    setData(prev => ({ ...prev, projects: prev.projects.map(p => p.id === id ? { ...p, isFavorite } : p) }));
+  };
+  const setTagFavorite = async (id, isFavorite) => {
+    await authorized(() => api.setTagFavorite(id, isFavorite));
+    setData(prev => ({ ...prev, tags: prev.tags.map(t => t.id === id ? { ...t, isFavorite } : t) }));
+  };
   return {
     data,
     loading,
@@ -101,5 +109,7 @@ export function useWorkspace(onUnauthenticated) {
     deleteSection,
     saveTag,
     deleteTag,
+    setProjectFavorite,
+    setTagFavorite,
   };
 }

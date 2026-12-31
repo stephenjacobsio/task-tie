@@ -32,6 +32,8 @@ internal static class SchemaUpgrade
                 "Name" character varying(40) NOT NULL,
                 "NameKey" character varying(40) NOT NULL
             );
+            ALTER TABLE "Projects" ADD COLUMN IF NOT EXISTS "IsFavorite" boolean NOT NULL DEFAULT false;
+            ALTER TABLE "Tags" ADD COLUMN IF NOT EXISTS "IsFavorite" boolean NOT NULL DEFAULT false;
             CREATE UNIQUE INDEX IF NOT EXISTS "IX_Tags_OwnerId_NameKey" ON "Tags" ("OwnerId", "NameKey");
             CREATE TABLE IF NOT EXISTS "TaskTags" (
                 "TaskId" uuid NOT NULL REFERENCES "Tasks" ("Id") ON DELETE CASCADE,

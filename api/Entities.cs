@@ -16,6 +16,7 @@ sealed class Project
     public string Name { get; set; } = "";
     public string NameKey { get; set; } = "";
     public string Color { get; set; } = "blue";
+    public bool IsFavorite { get; set; }
 }
 sealed class ProjectSection
 {
@@ -44,6 +45,7 @@ sealed class TaskItem
 
 sealed class Tag
 {
+    public bool IsFavorite { get; set; }
     public Guid Id { get; set; }
     public Guid OwnerId { get; set; }
     public string Name { get; set; } = "";

@@ -16,6 +16,8 @@ sealed class TaskTieDb(DbContextOptions<TaskTieDb> options) : DbContext(options)
         model.Entity<Account>().HasIndex(a => a.EmailKey).IsUnique();
         model.Entity<Project>().HasOne<Account>().WithMany().HasForeignKey(p => p.OwnerId).OnDelete(DeleteBehavior.Restrict);
         model.Entity<TaskItem>().HasOne<Account>().WithMany().HasForeignKey(t => t.OwnerId).OnDelete(DeleteBehavior.Restrict);
+        model.Entity<Project>().Property(p => p.IsFavorite).HasDefaultValue(false);
+        model.Entity<Tag>().Property(t => t.IsFavorite).HasDefaultValue(false);
         model.Entity<Project>().Property(p => p.Name).HasMaxLength(50);
         model.Entity<Project>().Property(p => p.NameKey).HasMaxLength(50);
         model.Entity<Project>().Property(p => p.Color).HasMaxLength(10);

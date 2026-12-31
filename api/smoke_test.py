@@ -64,6 +64,13 @@ def run():
     a.call("POST", "/projects", project_input, expected=400, csrf=False)
     project = a.call("POST", "/projects", project_input, expected=201)
     pid = project["id"]
+    assert project["isFavorite"] is False
+    a.call("PUT", "/projects/"+pid+"/favorite", {}, expected=400)
+    a.call("PUT", "/projects/"+pid+"/favorite", {"isFavorite":True}, expected=400, csrf=False)
+    b.call("PUT", "/projects/"+pid+"/favorite", {"isFavorite":True}, expected=404)
+    a.call("PUT", "/projects/"+pid+"/favorite", {"isFavorite":True}, expected=204)
+    a.call("PUT", "/projects/"+pid+"/favorite", {"isFavorite":True}, expected=204)
+    assert a.call("GET", "/workspace")["projects"][0]["isFavorite"] is True
     b.call("POST", "/projects", project_input, expected=201)
     a.call("POST", "/projects", {**project_input, "name": "SMOKE PROJECT"}, expected=409)
     empty_project = a.call("POST", "/projects", {"name":"Empty","color":"green"}, expected=201)
@@ -71,7 +78,11 @@ def run():
     assert all(p["id"] != empty_project["id"] for p in a.call("GET", "/workspace")["projects"])
     b.call("PUT", "/projects/" + pid, project_input, expected=404)
     b.call("DELETE", "/projects/" + pid, expected=404)
-    a.call("PUT", "/projects/" + pid, {**project_input, "name": "Renamed", "color": "green"})
+    renamed = a.call("PUT", "/projects/" + pid, {**project_input, "name": "Renamed", "color": "green"})
+    assert renamed["isFavorite"] is True
+    a.call("PUT", "/projects/"+pid+"/favorite", {"isFavorite":False}, expected=204)
+    assert a.call("GET", "/workspace")["projects"][0]["isFavorite"] is False
+    a.call("PUT", "/projects/"+pid+"/favorite", {"isFavorite":True}, expected=204)
     task = {"title": "Test task", "notes": "Test details", "projectId": pid,
             "due": "2026-12-25", "priority": "high", "completed": False}
     a.call("POST", "/tasks", {**task, "title": " "}, expected=400)
@@ -104,6 +115,7 @@ def run():
     assert deleted_project_workspace["tasks"][0]["projectId"] is None
     assert deleted_project_workspace["tasks"][0]["sectionId"] is None
     assert deleted_project_workspace["sections"] == []
+    assert deleted_project_workspace["projects"] == []
     a.call("DELETE", "/tasks/" + tid, expected=204)
     done = {**task, "projectId": None, "completed": True}
     a.call("POST", "/tasks", done, expected=201)
@@ -116,13 +128,23 @@ def run():
     assert a.call("DELETE", "/tasks/completed")["deletedCount"] == 0
     tag = a.call("POST", "/tags", {"name":"Test tag"}, expected=201)
     other_tag = b.call("POST", "/tags", {"name":"Test tag"}, expected=201)
+    assert tag["isFavorite"] is False
+    b.call("PUT", "/tags/"+tag["id"]+"/favorite", {"isFavorite":True}, expected=404)
+    a.call("PUT", "/tags/"+tag["id"]+"/favorite", {"isFavorite":True}, expected=204)
+    assert a.call("GET", "/workspace")["tags"][0]["isFavorite"] is True
+    assert b.call("GET", "/workspace")["tags"][0]["isFavorite"] is False
     a.call("POST", "/tags", {"name":" TEST TAG "}, expected=409)
     b.call("DELETE", "/tags/" + tag["id"], expected=404)
     b.call("PUT", "/tags/" + tag["id"], {"name":"Changed"}, expected=404)
-    a.call("PUT", "/tags/" + tag["id"], {"name":"Renamed"})
+    renamed_tag = a.call("PUT", "/tags/" + tag["id"], {"name":"Renamed"})
+    assert renamed_tag["isFavorite"] is True
+    a.call("PUT", "/tags/"+tag["id"]+"/favorite", {"isFavorite":False}, expected=204)
+    assert a.call("GET", "/workspace")["tags"][0]["isFavorite"] is False
+    a.call("PUT", "/tags/"+tag["id"]+"/favorite", {"isFavorite":True}, expected=204)
     a.call("POST", "/tasks", {**done, "tagIds":[other_tag["id"]]}, expected=400)
     today = date.today()
     recurring_project = a.call("POST", "/projects", {"name":"Recurring tasks","color":"purple"}, expected=201)
+    a.call("PUT", "/projects/"+recurring_project["id"]+"/favorite", {"isFavorite":True}, expected=204)
     recurring = {**done, "projectId":recurring_project["id"], "completed":False, "tagIds":[tag["id"]], "recurrence":"weekly", "due":str(today-timedelta(days=8))}
     a.call("POST", "/tasks", {**recurring,"due":None}, expected=400)
     repeated = a.call("POST", "/tasks", recurring, expected=201)
@@ -153,6 +175,7 @@ def run():
     assert a.call("DELETE", "/tasks/completed")["deletedCount"] == 0
     a.call("DELETE", "/tags/" + tag["id"], expected=204)
     assert all(not t["tagIds"] for t in a.call("GET", "/workspace")["tasks"])
+    assert a.call("GET", "/workspace")["tags"] == []
     assert len(a.call("GET", "/workspace")["tasks"]) == 4
     assert b.call("GET", "/workspace")["tags"] == [other_tag]
     a.call("POST", "/auth/logout", expected=204)
@@ -165,7 +188,8 @@ def run():
     a.call("POST", "/auth/login", {**credentials, "email": credentials["email"].upper()})
     assert a.session()["email"] == credentials["email"]
     assert len(a.call("GET", "/workspace")["tasks"]) == 4
-    print("API smoke passed: account registration, unique email, CSRF, login/logout, persistence, generic errors, owner-scoped task/project/tag/section operations, project deletion, recurrence (daily/weekly/monthly, skip overdue, retry), tag relationship deletion, and bulk clearing.")
+    assert a.call("GET", "/workspace")["projects"][0]["isFavorite"] is True
+    print("API smoke passed: favorites (pin/unpin, isolation, rename, deletion, persistence), account registration, unique email, CSRF, login/logout, persistence, generic errors, owner-scoped task/project/tag/section operations, project deletion, recurrence (daily/weekly/monthly, skip overdue, retry), tag relationship deletion, and bulk clearing.")
 
 
 if __name__ == "__main__":

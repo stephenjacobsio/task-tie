@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Icon } from "./icons.jsx";
+import { FavoriteNav, ProjectNavRow } from "./Favorites.jsx";
 import { TagPicker } from "./TagPicker.jsx";
 import { tagHue } from "./tagSelection.js";
 import { colors, describeDate, priorities, recurrences, taskEditorDraft } from "./model.js";
@@ -40,6 +41,12 @@ export const views = [
 export function Sidebar({
   view,
   projects,
+  tags,
+  tasks,
+  tagFilter,
+  onViewTag,
+  onFavorite,
+  favoritePending,
   counts,
   select,
   onNewTask,
@@ -81,6 +88,8 @@ export function Sidebar({
             </button>
           ))}
         </nav>
+        <div className="sidebar-collections">
+        <FavoriteNav projects={projects} tags={tags} tasks={tasks} view={view} tagFilter={tagFilter} counts={counts} select={select} onViewTag={onViewTag} onToggle={onFavorite} pending={favoritePending}/>
         <div className="projects-heading">
           <span>MY PROJECTS</span>
           <button
@@ -95,19 +104,8 @@ export function Sidebar({
         <nav className="project-list" aria-label="Projects">
           {projects.length ? (
             projects.map((item) => (
-              <button
-                key={item.id}
-                className={`nav-item ${view === item.id ? "active" : ""}`}
-                aria-current={view === item.id ? "page" : undefined}
-                onClick={() => select(item.id)}
-              >
-                <span
-                  className="project-dot"
-                  style={{ background: colors[item.color] }}
-                />
-                <span>{item.name}</span>
-                <span className="nav-count">{counts[item.id] || ""}</span>
-              </button>
+              <ProjectNavRow key={item.id} project={item} active={view === item.id}
+                count={counts[item.id]} select={select} onToggle={onFavorite} pending={favoritePending}/>
             ))
           ) : (
             <p className="sidebar-hint">
@@ -115,6 +113,7 @@ export function Sidebar({
             </p>
           )}
         </nav>
+        </div>
         <div className="sidebar-footer">
           <span className="local-dot" />
           <span>Private workspace</span>

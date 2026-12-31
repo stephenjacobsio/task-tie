@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from "react";
+import { FavoriteButton } from "./Favorites.jsx";
 import { Modal } from "./components.jsx";
 import { Icon } from "./icons.jsx";
 import { TagDropdown } from "./TagDropdown.jsx";
@@ -28,12 +29,12 @@ export function TagFilter({tags,value,onChange}) {
   </div>;
 }
 
-export function TagManager({tags,tasks,onSave,onDelete,onViewTag}) {
+export function TagManager({tags,tasks,onSave,onDelete,onViewTag,onFavorite,favoritePending}) {
   const [draft,setDraft] = useState(null);
   return <section aria-label="Manage tags" className="tag-manager">
     <div className="tag-manager-header"><h2>Your tags <span>{tags.length}</span></h2><button className="primary" onClick={()=>setDraft({name:""})}><Icon name="plus"/> Create tag</button></div>
     {!tags.length ? <div className="empty-state"><h3>Organize with tags</h3><p>Label any task, even across projects.</p><button className="secondary" onClick={()=>setDraft({name:""})}>Create your first tag</button></div> :
-    <ul className="task-list">{tags.map(tag=><li className="tag-manager-row" key={tag.id}><button className="task-main" onClick={()=>onViewTag(tag.id)}><span className="task-name"><Icon name="tag" size={16}/> {tag.name}</span><small>{tasks.filter(t=>(t.tagIds||[]).includes(tag.id)).length} tasks</small></button><button className="secondary" onClick={()=>setDraft(tag)}>Edit tag</button></li>)}</ul>}
+    <ul className="task-list">{tags.map(tag=><li className="tag-manager-row" key={tag.id}><button className="task-main" onClick={()=>onViewTag(tag.id)}><span className="task-name"><Icon name="tag" size={16}/> {tag.name}</span><small>{tasks.filter(t=>(t.tagIds||[]).includes(tag.id)).length} tasks</small></button><FavoriteButton kind="tag" item={tag} onToggle={onFavorite} pending={favoritePending}/><button className="secondary" onClick={()=>setDraft(tag)}>Edit tag</button></li>)}</ul>}
     {draft && <TagEditor initial={draft} onClose={()=>setDraft(null)} onSave={onSave} onDelete={onDelete}/>}
   </section>;
 }
