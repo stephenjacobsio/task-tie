@@ -58,6 +58,67 @@ docker compose -f compose.yaml -f compose.build.yaml up -d --build
 To stop Task Tie, run `docker compose down`. Do not use `down -v` on a real
 installation; it deletes the database and session volumes.
 
+
+### Copy-and-paste Compose example
+
+If you prefer to create the files yourself, save this as `compose.yaml` (the same
+configuration is in [the repository](compose.yaml)). It runs Task Tie and a private
+PostgreSQL database with persistent volumes and health checks.
+
+```yaml
+services:
+  tasktie:
+    image: ${TASKTIE_IMAGE:-rootiovo/task-tie}:${TASKTIE_VERSION:-latest}
+    ports:
+      - "${TASKTIE_PORT:-8080}:8080"
+    environment:
+      ConnectionStrings__TaskTie: Host=database;Database=tasktie;Username=tasktie
+      Database__Password: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "${TRUST_HTTPS_PROXY:-false}"
+      Authentication__AllowInsecureLocalCookies: "${ALLOW_INSECURE_LOCAL_COOKIES:-true}"
+      Authentication__KeysPath: /app/keys
+    volumes:
+      - tasktie_keys:/app/keys
+    depends_on:
+      database:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+  database:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: tasktie
+      POSTGRES_USER: tasktie
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - tasktie_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tasktie -d tasktie"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+volumes:
+  tasktie_data:
+  tasktie_keys:
+```
+
+In the same directory, create a `.env` file with your own strong database password
+and the version you want to run (use a published release tag without the `v`):
+
+```dotenv
+POSTGRES_PASSWORD=replace-with-your-own-strong-password
+TASKTIE_VERSION=0.2.0
+```
+
+Start the services with `docker compose up -d` and open
+[http://localhost:8080](http://localhost:8080). Keep the same database password
+and volumes when upgrading. Do not commit your `.env` file.
+
 ### Upgrade or rollback
 
 1. Back up PostgreSQL (e.g. `docker compose exec -T database pg_dump -U tasktie tasktie > tasktie-backup.sql`).
