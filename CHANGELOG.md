@@ -4,15 +4,13 @@ Published versions are identified by Git tags and GitHub Releases.
 
 ## Unreleased
 
+## 0.2.0 — Task organization and quick workflows
+
 - Consolidate list/board layout, completed tasks, sorting and filters into a compact View popover with instant changes and one reset.
-
 - Add per-view sorting, grouping and date/priority filters while retaining project sections and existing themes. View preferences are scoped to the account and browser.
-
 - Add persistent project sections, grouped lists and an optional drag-and-drop board; section deletion retains tasks. No additional hosting services.
-
 - Add global task and project search, with keyboard access, title ranking, and matching across notes and tags.
 - Add quick task capture from the sidebar and N shortcut, preserving the selected project/date and full task editor.
-
 - Favorite projects and tags with one-click starred shortcuts, saved per account. Existing data remains unchanged.
 
 ## 0.1.0 — Initial release
