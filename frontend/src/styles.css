@@ -1118,10 +1118,37 @@ button {
 .board-column .task-row { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; margin: 8px 0; }
 .board-column .task-list { border: 0; }
 
-/* View options share the existing modal, controls, and theme tokens. */
-.view-options-button { display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
-.view-option-field { display:grid; gap:6px; margin:16px 0; }
-.view-option-field select { width:100%; }
+/* Compact non-modal View popover aligned with the task toolbar. */
+.task-toolbar { position:relative; }
+.view-options-button { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+.view-options-button[aria-expanded="true"], .view-options-button.is-custom { color:var(--accent-text); }
+.view-options-button[aria-expanded="true"] { background:var(--hover); }
+.view-options-dot { width:6px; height:6px; border-radius:50%; background:var(--accent); }
+.view-options-panel {
+  position:absolute; right:0; top:calc(100% + 7px); z-index:25;
+  width:min(300px,100%); max-height:min(70vh,440px); overflow:auto;
+  padding:4px 13px; border:1px solid var(--control-border); border-radius:11px;
+  background:var(--surface); color:var(--text); box-shadow:0 10px 32px var(--shadow);
+}
+.view-options-header { display:flex; gap:5px; align-items:center; min-height:38px; }
+.view-options-header strong { font-size:13px; margin-right:auto; }
+.view-options-header .icon-button { width:28px; height:28px; }
+.view-options-section { padding:8px 0; border-top:1px solid var(--subtle-border); }
+.view-options-section h3 { margin:0 0 4px; font-size:11px; color:var(--quiet-text); font-weight:750; }
+.view-option-row {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);
+  min-height:34px; gap:10px; align-items:center; font-size:13px; color:var(--secondary-text);
+}
+.view-option-row select {
+  min-width:0; max-width:100%; width:100%; font:inherit; text-align:right;
+  padding:5px 4px; border:1px solid transparent; background:var(--surface); color:var(--text);
+  border-radius:6px; cursor:pointer;
+}
+.view-option-row select:hover { background:var(--hover); }
+.view-options-checkbox { justify-self:end; width:17px; height:17px; accent-color:var(--accent); cursor:pointer; }
+.view-layout-buttons { display:flex; justify-self:end; gap:2px; border:1px solid var(--control-border); border-radius:7px; padding:2px; }
+.view-layout-buttons button { padding:4px 11px; border-radius:4px; font-size:12px; color:var(--muted); background:transparent; }
+.view-layout-buttons button[aria-pressed="true"] { background:var(--selected); color:var(--accent-text); font-weight:650; }
 .view-task-groups { display:grid; gap:18px; }
 .view-task-group { min-width:0; }
 @media(max-width:650px) {

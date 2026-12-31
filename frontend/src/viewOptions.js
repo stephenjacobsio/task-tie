@@ -55,6 +55,13 @@ export function hasViewFilters(options) {
   return options.date !== "all" || options.priority !== "all";
 }
 
+// A single active-state indicator avoids expanding the toolbar with filter chips.
+export function viewOptionStatus(options, { tagFilter = "", showCompleted = false, board = false } = {}) {
+  if (hasViewFilters(options) || tagFilter) return "filtered";
+  if (options.sort !== defaultViewOptions.sort || options.group !== defaultViewOptions.group || showCompleted || board) return "customized";
+  return "";
+}
+
 export function selectViewTasks(tasks, view, today, options = defaultViewOptions) {
   const compare = comparators[options.sort] || compareDefault;
   return tasks.filter(task =>
