@@ -97,13 +97,14 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
     description: "Keep the details of this project together.",
   };
   const completedAcrossWorkspace = tasks.filter((task) => task.completed).length;
-  const filteredTasks = filterByTag(tasks, tagFilter);
+  const activeTagFilter = tags.some(tag => tag.id === tagFilter) ? tagFilter : "";
+  const filteredTasks = filterByTag(tasks, activeTagFilter);
   const all = selectViewTasks(filteredTasks, view, today, viewOptions),
     completed = all.filter((t) => t.completed).length,
     open = all.length - completed,
     progress = all.length ? Math.round((completed / all.length) * 100) : 0,
     visible = showCompleted ? all : all.filter((t) => !t.completed);
-  const hasFilters = hasViewFilters(viewOptions) || !!tagFilter;
+  const hasFilters = hasViewFilters(viewOptions) || !!activeTagFilter;
   const groups = groupViewTasks(visible, project ? "none" : viewOptions.group, projects, today);
   const projectById = new Map(projects.map(item => [item.id, item]));
   const toggle = async (task) => {
@@ -211,9 +212,8 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
               <p>{current.description}</p>
             </div>
             <div className="view-actions">
-              {!loading && !error && view !== "tags" && tags.length > 0 && <TagFilter tags={tags} value={tagFilter} onChange={setTagFilter}/>}
+              {!loading && !error && view === "calendar" && tags.length > 0 && <TagFilter tags={tags} value={tagFilter} onChange={setTagFilter}/>}
               {project && <>
-                <button className="secondary" aria-pressed={board} onClick={()=>setBoard(value=>!value)}>{board?"List view":"Board view"}</button>
                 <button className="secondary" onClick={()=>setModal({type:"section",data:{projectId:project.id,name:""}})}>Add section</button>
               </>}
               {project && (
@@ -284,17 +284,10 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
                   Tasks <span>{visible.length}</span>
                 </h2>
                 <div className="toolbar-actions">
-                  <button className="text-button view-options-button" onClick={() => setModal({ type: "view-options" })}>
-                    <Icon name="filter" size={15}/> View options{hasViewFilters(viewOptions) ? " · Filtered" : (viewOptions.sort !== "default" || viewOptions.group !== "none") ? " · Custom" : ""}
-                  </button>
-                  <button
-                    className="text-button"
-                    aria-pressed={showCompleted}
-                    onClick={() => setShowCompleted((v) => !v)}
-                  >
-                    {showCompleted ? "Hide completed" : "Show completed"}
-                    {completed ? ` (${completed})` : ""}
-                  </button>
+                  <ViewOptions key={view} options={viewOptions} onChange={setViewOptions}
+                    project={project} board={board} onBoardChange={setBoard}
+                    tags={tags} tagFilter={activeTagFilter} onTagChange={setTagFilter}
+                    showCompleted={showCompleted} onShowCompleted={setShowCompleted}/>
                   <button
                     className="text-button clear-completed"
                     disabled={completedAcrossWorkspace === 0}
@@ -354,7 +347,7 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
                   </h3>
                   <p>
                     {completed
-                      ? "Nice work. Show completed tasks to see what you finished."
+                      ? "Nice work. Use View to show completed tasks."
                       : "Add a task to get started and make a little progress."}
                   </p>
                   <button className="secondary" onClick={() => openTask()}>
@@ -401,7 +394,6 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
           onClear={clearCompleted}
         />
       )}
-      {modal?.type === "view-options" && <ViewOptions initial={viewOptions} allowGrouping={!project} onApply={setViewOptions} onClose={() => setModal(null)}/>}
       {modal?.type === "help" && <Help onClose={() => setModal(null)} />}
       <div
         className={`toast${toast ? " visible" : ""}`}

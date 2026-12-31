@@ -4,6 +4,8 @@ Published versions are identified by Git tags and GitHub Releases.
 
 ## Unreleased
 
+- Consolidate list/board layout, completed tasks, sorting and filters into a compact View popover with instant changes and one reset.
+
 - Add per-view sorting, grouping and date/priority filters while retaining project sections and existing themes. View preferences are scoped to the account and browser.
 
 - Add persistent project sections, grouped lists and an optional drag-and-drop board; section deletion retains tasks. No additional hosting services.
