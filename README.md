@@ -7,6 +7,7 @@ A simple, self-hosted task manager for organizing tasks, projects, and daily pla
 - Inbox, Today, Upcoming, and custom projects
 - Task priorities, due dates, notes, recurring tasks, and calendar
 - Tags and task filtering
+- Favorite projects and tags using the star next to their names. Pinned shortcuts appear in the sidebar, sync with your signed-in account, and never copy or move tasks.
 - Project sections and optional board view with drag-and-drop task moves; use the editor to move tasks with a keyboard
 - Compact View menu with instant changes: switch project list/board layouts, toggle completed tasks, filter by tag, and sort by due date, priority, name or creation date; group cross-project task lists by project, due date or priority; filter by due date and priority. Preferences are remembered per account and view in the current browser. Project lists and boards retain their section grouping.
 - Global task/project search (Ctrl/Cmd+K), including notes and tags

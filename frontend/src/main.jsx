@@ -37,6 +37,7 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
   const workspace = useWorkspace(refreshSession);
   const { data, loading, error } = workspace;
   const { tasks, projects, tags = [], sections = [] } = data;
+  const [favoritePending, setFavoritePending] = useState(false);
   const [view, setView] = useState("today"),
     [showCompleted, setShowCompleted] = useState(false),
     [modal, setModal] = useState(null),
@@ -142,6 +143,16 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
     const deletedCount = await workspace.clearCompleted();
     setToast(`${deletedCount} completed ${deletedCount === 1 ? "task" : "tasks"} cleared`);
   };
+  const toggleFavorite = async (kind, item) => {
+    if (favoritePending) return;
+    setFavoritePending(true);
+    try {
+      const pinned = !item.isFavorite;
+      await (kind === "project" ? workspace.setProjectFavorite(item.id, pinned) : workspace.setTagFavorite(item.id, pinned));
+      setToast(pinned ? "Added to favorites" : "Removed from favorites");
+    } catch (error) { setToast(error.message); }
+    finally { setFavoritePending(false); }
+  };
   const saveProject = async (p) => {
     const saved = await workspace.saveProject(p);
     select(saved.id);
@@ -157,6 +168,12 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
       <Sidebar
         view={view}
         projects={projects}
+        tags={tags}
+        tasks={tasks}
+        tagFilter={tagFilter}
+        onViewTag={id=>{select("all");setTagFilter(id);}}
+        onFavorite={toggleFavorite}
+        favoritePending={favoritePending}
         counts={counts}
         select={select}
         onNewTask={() => !error && !loading && openQuick()}
@@ -246,7 +263,7 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
               Loading your workspace…
             </p>
           ) : view === "tags" ? (
-            <TagManager tags={tags} tasks={tasks} onSave={workspace.saveTag} onDelete={workspace.deleteTag} onViewTag={id=>{select("all");setTagFilter(id);}}/>
+            <TagManager tags={tags} tasks={tasks} onSave={workspace.saveTag} onDelete={workspace.deleteTag} onViewTag={id=>{select("all");setTagFilter(id);}} onFavorite={toggleFavorite} favoritePending={favoritePending}/>
           ) : view === "calendar" ? (
             <CalendarView
               tasks={filteredTasks}

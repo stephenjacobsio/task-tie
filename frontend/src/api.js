@@ -79,5 +79,7 @@ export const api = {
     ),
   saveSection: section => request(`/sections${section.id ? `/${section.id}` : ""}`, section.id ? "PUT" : "POST", {name: section.name, projectId: section.projectId}),
   deleteSection: id => request(`/sections/${id}`, "DELETE"),
+  setProjectFavorite: (id, isFavorite) => request(`/projects/${id}/favorite`, "PUT", { isFavorite }),
+  setTagFavorite: (id, isFavorite) => request(`/tags/${id}/favorite`, "PUT", { isFavorite }),
   deleteProject: (id) => request(`/projects/${id}`, "DELETE"),
 };

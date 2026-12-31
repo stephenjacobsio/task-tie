@@ -14,7 +14,7 @@ internal static class TagEndpoints
             var tag = new Tag { Id = Guid.NewGuid(), OwnerId = user.AccountId(), Name = name, NameKey = name.ToUpperInvariant() };
             db.Tags.Add(tag);
             if (!await Save(db)) return Duplicate();
-            return Results.Created($"/api/tags/{tag.Id}", new TagDto(tag.Id, tag.Name));
+            return Results.Created($"/api/tags/{tag.Id}", new TagDto(tag.Id, tag.Name, tag.IsFavorite));
         });
         api.MapPut("/tags/{id:guid}", async (Guid id, TagInput input, TaskTieDb db, ClaimsPrincipal user) =>
         {
@@ -24,7 +24,7 @@ internal static class TagEndpoints
             if (tag is null) return Results.NotFound();
             tag.Name = name; tag.NameKey = name.ToUpperInvariant();
             if (!await Save(db)) return Duplicate();
-            return Results.Ok(new TagDto(tag.Id, tag.Name));
+            return Results.Ok(new TagDto(tag.Id, tag.Name, tag.IsFavorite));
         });
         api.MapDelete("/tags/{id:guid}", async (Guid id, TaskTieDb db, ClaimsPrincipal user) =>
         {
