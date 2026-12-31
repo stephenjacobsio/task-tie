@@ -58,3 +58,14 @@ test("Options are validated and saved independently for each user and view", () 
   assert.deepEqual(loadViewOptions(brokenStorage,"first","inbox"),defaultViewOptions);
   assert.doesNotThrow(()=>saveViewOptions(brokenStorage,"first","inbox",selected));
 });
+
+import { viewOptionStatus } from "../src/viewOptions.js";
+test("View indicators distinguish filters from presentation-only settings", () => {
+  assert.equal(viewOptionStatus(defaultViewOptions), "");
+  assert.equal(viewOptionStatus(options({sort:"title"})), "customized");
+  assert.equal(viewOptionStatus(defaultViewOptions, {showCompleted:true}), "customized");
+  assert.equal(viewOptionStatus(defaultViewOptions, {board:true}), "customized");
+  assert.equal(viewOptionStatus(defaultViewOptions, {tagFilter:"tag-id"}), "filtered");
+  assert.equal(viewOptionStatus(options({date:"today"}), {board:true}), "filtered");
+  assert.equal(viewOptionStatus(options({priority:"high"})), "filtered");
+});
