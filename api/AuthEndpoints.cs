@@ -29,15 +29,19 @@ internal static class AuthEndpoints
         });
         auth.MapPost("/register", Register).RequireRateLimiting("authentication");
         auth.MapPost("/login", Login).RequireRateLimiting("authentication");
-        auth.MapPost("/logout", async (HttpContext context) =>
+        MfaEndpoints.Map(auth);
+        auth.MapPost("/logout", async (HttpContext context, MfaChallenge challenge) =>
         {
+            challenge.ClearCookie(context);
             await context.SignOutAsync();
             return Results.NoContent();
         }).RequireAuthorization();
     }
 
-    private static async Task<IResult> Register(AuthInput input, TaskTieDb db, IPasswordHasher<Account> hasher, HttpContext context, IConfiguration configuration)
+    private static async Task<IResult> Register(AuthInput input, TaskTieDb db, IPasswordHasher<Account> hasher, HttpContext context, IConfiguration configuration, MfaChallenge challenge)
     {
+        context.Response.Headers.CacheControl = "no-store";
+        challenge.ClearCookie(context);
         if (!TryNormalizeEmail(input.Email, out var email, out var key) || !ValidPassword(input.Password))
             return Results.BadRequest(new { error = "Enter a valid email and a password between 12 and 128 characters." });
         // A public demo gets a finite signup budget. The database lock prevents
@@ -66,27 +70,43 @@ internal static class AuthEndpoints
         return Results.Ok(new AccountDto(account.Id, account.Email));
     }
 
-    private static async Task<IResult> Login(AuthInput input, TaskTieDb db, IPasswordHasher<Account> hasher, HttpContext context)
+    private static async Task<IResult> Login(AuthInput input, TaskTieDb db, IPasswordHasher<Account> hasher, HttpContext context, MfaChallenge challenge)
     {
+        context.Response.Headers.CacheControl = "no-store";
+        challenge.ClearCookie(context);
         if (!TryNormalizeEmail(input.Email, out _, out var key) || string.IsNullOrEmpty(input.Password) || input.Password.Length > 128)
             return Results.Json(new { error = LoginError }, statusCode: StatusCodes.Status401Unauthorized);
-        var account = await db.Accounts.SingleOrDefaultAsync(a => a.EmailKey == key);
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var account = (await db.Accounts.FromSqlInterpolated($"SELECT * FROM \"Accounts\" WHERE \"EmailKey\" = {key} FOR UPDATE").ToListAsync()).SingleOrDefault();
         var candidate = account ?? DummyAccount;
         var verification = hasher.VerifyHashedPassword(candidate, candidate.PasswordHash, input.Password);
         if (account is null || verification == PasswordVerificationResult.Failed)
             return Results.Json(new { error = LoginError }, statusCode: StatusCodes.Status401Unauthorized);
         if (verification == PasswordVerificationResult.SuccessRehashNeeded)
-        {
             account.PasswordHash = hasher.HashPassword(account, input.Password);
+        if (account.MfaProtectedSecret is not null)
+        {
+            // A valid password alone must not issue an authenticated session.
+            if (account.MfaLockedUntil > DateTimeOffset.UtcNow)
+                return MfaEndpoints.Locked();
+            challenge.Prepare(context, account);
             await db.SaveChangesAsync();
+            await transaction.CommitAsync();
+            if (context.User.Identity?.IsAuthenticated == true)
+                await context.SignOutAsync();
+            return Results.Ok(new { requiresTwoFactor = true });
         }
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
         await SignIn(context, account);
         return Results.Ok(new AccountDto(account.Id, account.Email));
     }
 
-    private static async Task SignIn(HttpContext context, Account account)
+    internal static async Task SignIn(HttpContext context, Account account)
     {
-        var claims = new[] { new Claim(ClaimTypes.NameIdentifier, account.Id.ToString()), new Claim(ClaimTypes.Email, account.Email) };
+        var claims = new[] { new Claim(ClaimTypes.NameIdentifier, account.Id.ToString()), new Claim(ClaimTypes.Email, account.Email),
+            new Claim("tasktie_session_version", account.SessionVersion.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            new Claim("tasktie_session_id", Guid.NewGuid().ToString()) };
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
         await context.SignInAsync(new ClaimsPrincipal(identity), new AuthenticationProperties { IsPersistent = true });
     }

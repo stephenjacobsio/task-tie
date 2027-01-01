@@ -13,13 +13,14 @@ A simple, self-hosted task manager for organizing tasks, projects, and daily pla
 - Global task/project search (Ctrl/Cmd+K), including notes and tags
 - Quick task capture (N or sidebar Add task); press Enter to save or choose More options
 - Account signup, login, and private per-account workspaces
+- Optional authenticator-app two-factor authentication (TOTP) with single-use recovery codes
 - Light and dark modes
 
 **Architecture:** The React frontend and ASP.NET Core API run together in one app
 container. PostgreSQL runs separately and is not published on the host network.
-Tasks, projects, tags, accounts, and password hashes live in the database; session
-encryption keys are stored in a separate named volume. HTTPS is required for public
-hosting. No cloud service is needed for local development or self-hosting.
+Tasks, projects, tags, accounts, password hashes and encrypted authenticator seeds
+live in the database; session encryption keys are stored in a separate named
+volume. HTTPS is required for public hosting. No cloud service is needed for local development or self-hosting.
 
 ## Self-host with Docker Compose
 
@@ -119,6 +120,32 @@ Start the services with `docker compose up -d` and open
 [http://localhost:8080](http://localhost:8080). Keep the same database password
 and volumes when upgrading. Do not commit your `.env` file.
 
+### Account security
+
+Open the avatar menu → **Security settings** → **Set up two-factor authentication**.
+Confirm your password, scan the QR code locally with a TOTP-compatible authenticator
+(e.g. Apple Passwords, Google Authenticator, Microsoft Authenticator or Aegis), and enter
+its six-digit code. Save the ten one-time recovery codes privately; they cannot be
+retrieved later. On your next sign-in, enter your password, then an authenticator code
+or an unused recovery code. A newly used authenticator code cannot be reused; wait
+for the app's next code if necessary.
+
+To turn 2FA off, open Security settings and confirm your password and a fresh
+authenticator code or a recovery code. Enabling or disabling 2FA invalidates
+other signed-in sessions. The first upgrade introducing this feature also requires
+existing sessions to sign in again; accounts and workspace data are retained.
+
+No external QR service, email service, or subscription is required. Docker Compose
+already persists the ASP.NET Data Protection keys in `tasktie_keys`; keep and
+privately back up this volume **along with** the PostgreSQL database. A database
+backup alone cannot restore encrypted authenticator secrets. On a native or
+ephemeral host, configure a durable `Authentication__KeysPath` or a stable private
+`Authentication__MfaKey` containing 32 random bytes encoded as Base64 (generate
+with `openssl rand -base64 32`). Never share or reset this secret independently of
+the database. If neither is configured, enrollment is unavailable. Recovery codes
+can still be used if an encrypted authenticator key becomes unavailable, but
+keep a secure backup to prevent account lockout.
+
 ### Upgrade or rollback
 
 1. Back up PostgreSQL (e.g. `docker compose exec -T database pg_dump -U tasktie tasktie > tasktie-backup.sql`).
@@ -132,7 +159,10 @@ part of a routine app upgrade. PostgreSQL ignores password initialization settin
 for an existing data volume, so use your original password (including an old
 local-development default if applicable) until you rotate it in PostgreSQL.
 
-On rollback, pin the earlier exact image only if the database schema is compatible. After using project sections, restore a matching backup before downgrading to an image that does not understand sections.
+On rollback, pin the earlier exact image only if the database schema is compatible.
+After using project sections or 2FA, restore a matching backup before downgrading
+to an image that does not understand these features. Never downgrade to an image
+without 2FA while it remains enabled, because the older app only checks passwords.
 If it is not, restore the matching backup; never delete the live database as a
 rollback shortcut.
 
@@ -160,6 +190,7 @@ are preserved and are never silently assigned to a new signup.
 
 ```bash
 Authentication__AllowInsecureLocalCookies=true \
+Authentication__KeysPath="$HOME/.tasktie-dev-keys" \
 ConnectionStrings__TaskTie='Host=localhost;Database=tasktie;Username=tasktie;Password=your_password' \
 dotnet run --project api/TaskTie.Api.csproj --urls http://localhost:5030
 ```
@@ -185,12 +216,25 @@ python3 .github/scripts/test_release.py
 ```
 
 API integration tests create synthetic accounts and tasks, exercise registration,
-CSRF, login, and workspace isolation, and verify calendar, recurrence, projects,
-tags, and clearing completed tasks. Run them only against a disposable database:
+CSRF, login and workspace isolation, and verify calendar, recurrence, projects,
+tags, and clearing completed tasks. The Compose smoke below also checks 2FA
+enrollment, recovery codes, replay protection and restarts. Run them only against a disposable database:
 
 ```bash
 TASKTIE_TEST_DB_DISPOSABLE=1 python3 api/smoke_test.py
 ```
+
+For an optional real-browser 2FA smoke, run the app against a disposable local
+database with persistent encryption configured, then run (Chrome/Chromium
+installed locally; set the executable path for your system):
+
+```bash
+TASKTIE_TEST_DB_DISPOSABLE=1 TASKTIE_UI_BASE=http://localhost:5173 \
+CHROMIUM_PATH=/usr/bin/chromium npm --prefix frontend run test:browser
+```
+
+The browser test creates a dedicated test account, verifies QR setup, recovery-code
+download, second-step sign-in and disabling 2FA. It does not access public services.
 
 To test the exact production packaging on a computer with Docker:
 
@@ -219,7 +263,12 @@ Keep credentials out of source control. The demo uses HTTPS-only auth/CSRF cooki
 new accounts are private and capped at 100, with existing authentication rate
 limits and per-account workspace request limits. The demo displays a sample-data warning. Accounts use unverified email
 identifiers and have no password recovery, so do not enter sensitive information
-or reuse a password. A free web instance may sleep, and app restarts may require
+or reuse a password. To use optional 2FA on the ephemeral free host, keep the
+`Authentication__MfaKey` secret stable. The Blueprint generates it automatically
+once; for a manually configured existing service set it in Render's Environment
+settings before enabling 2FA. If no persistent encryption key is configured,
+existing password-only accounts continue to work, but new authenticator enrollment
+is disabled. A free web instance may sleep, and app restarts may require
 re-authentication because the free host has no persistent session-key volume.
 The external database persists independently, subject to its provider's limits.
 

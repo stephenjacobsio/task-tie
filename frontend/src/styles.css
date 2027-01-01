@@ -1155,3 +1155,13 @@ button {
   .task-toolbar { align-items:flex-start; gap:8px; flex-wrap:wrap; }
   .task-toolbar .toolbar-actions { flex-wrap:wrap; }
 }
+
+/* Account security */
+.account-popover .secondary + .secondary { margin-top: 8px; }
+.mfa-status { display:flex; justify-content:space-between; gap:12px; align-items:center; padding:14px 0; border-top:1px solid var(--control-border); border-bottom:1px solid var(--control-border); margin-bottom:14px; }
+.mfa-enabled { color:var(--text); background:var(--control-border); padding:4px 10px; border-radius:999px; font-size:12px; font-weight:700; }
+.mfa-disabled { color:var(--secondary-text); font-size:12px; font-weight:650; }
+.mfa-qr { display:block; margin:12px auto; width:228px; height:auto; max-width:100%; background:#fff; padding:6px; border-radius:8px; }
+.modal .mfa-secret { font-family:ui-monospace,monospace; font-size:13px; }
+.mfa-recovery-list { list-style:none; padding:0; margin:12px 0; display:grid; gap:5px; }
+.mfa-recovery-list li { border:1px solid var(--control-border); border-radius:6px; padding:7px; overflow-wrap:anywhere; font-size:12px; user-select:all; }

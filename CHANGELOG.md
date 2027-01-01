@@ -4,6 +4,8 @@ Published versions are identified by Git tags and GitHub Releases.
 
 ## Unreleased
 
+- Optional authenticator-app 2FA with local QR enrollment, one-time recovery codes, replay protection and session revocation.
+
 ## 0.2.0 — Task organization and quick workflows
 
 - Consolidate list/board layout, completed tasks, sorting and filters into a compact View popover with instant changes and one reset.

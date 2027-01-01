@@ -6,14 +6,17 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "node --test"
+    "test": "node --test",
+    "test:browser": "node browser/mfa-smoke.mjs"
   },
   "dependencies": {
+    "qrcode": "1.5.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^5.1.0",
+    "playwright-core": "1.58.2",
     "vite": "^7.2.0"
   }
 }

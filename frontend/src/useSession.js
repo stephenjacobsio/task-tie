@@ -25,8 +25,21 @@ export function useSession() {
 
   async function authenticate(mode, email, password) {
     if (mode === "register") await api.register({ email, password });
-    else await api.login({ email, password });
+    else {
+      const result = await api.login({ email, password });
+      if (result?.requiresTwoFactor) return { requiresTwoFactor: true };
+    }
     await refresh();
+    return { requiresTwoFactor: false };
+  }
+
+  async function verifyFactor(code) {
+    await api.verifyFactor({ code });
+    await refresh();
+  }
+
+  async function cancelFactor() {
+    await api.cancelFactor();
   }
 
   async function signOut() {
@@ -35,5 +48,5 @@ export function useSession() {
     await refresh();
   }
 
-  return { user, publicDemo, loading, error, refresh, authenticate, signOut };
+  return { user, publicDemo, loading, error, refresh, authenticate, verifyFactor, cancelFactor, signOut };
 }

@@ -211,7 +211,7 @@ export function TaskRow({
     </li>
   );
 }
-export function Modal({ title, onClose, children, compact = false }) {
+export function Modal({ title, onClose, children, compact = false, canClose = true }) {
   const ref = useRef(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -224,10 +224,10 @@ export function Modal({ title, onClose, children, compact = false }) {
       className={`modal${compact ? " compact" : ""}`}
       onCancel={(e) => {
         e.preventDefault();
-        onClose();
+        if (canClose) onClose();
       }}
       onClick={(e) => {
-        if (e.target === ref.current) onClose();
+        if (canClose && e.target === ref.current) onClose();
       }}
       aria-labelledby="modal-title"
     >
@@ -239,6 +239,7 @@ export function Modal({ title, onClose, children, compact = false }) {
             className="icon-button"
             aria-label="Close dialog"
             onClick={onClose}
+            disabled={!canClose}
           >
             <Icon name="close" />
           </button>

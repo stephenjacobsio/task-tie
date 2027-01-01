@@ -12,7 +12,7 @@ export function accountInitials(email) {
   return (parts.length > 1 ? parts.slice(0,2).map(part=>part[0]).join("") : name.slice(0,2)).toUpperCase() || "TT";
 }
 
-export function AccountMenu({ user, onSignOut }) {
+export function AccountMenu({ user, onSignOut, onSecurity }) {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -36,6 +36,7 @@ export function AccountMenu({ user, onSignOut }) {
     <button ref={trigger} className="avatar" type="button" aria-label="Account menu" aria-expanded={open} aria-controls="account-popover" onClick={()=>setOpen(value=>!value)}>{accountInitials(user.email)}</button>
     {open && <div id="account-popover" className="account-popover" role="group" aria-label="Account options">
       <div className="account-identity"><strong>Signed in as</strong><span>{user.email}</span></div>
+      <button className="secondary" type="button" disabled={pending} onClick={()=>{setOpen(false); onSecurity();}}>Security settings</button>
       <button className="secondary" type="button" onClick={signOut} disabled={pending}>{pending ? "Signing out…" : "Sign out"}</button>
       {error && <p role="alert" className="form-error">{error}</p>}
     </div>}

@@ -17,6 +17,9 @@ services:
         value: "true"
       - key: Authentication__AllowInsecureLocalCookies
         value: "false"
+      # The free service filesystem is ephemeral; keep TOTP seed encryption stable.
+      - key: Authentication__MfaKey
+        generateValue: true
       - key: Registration__PublicDemo
         value: "true"
       - key: Registration__MaxAccounts
