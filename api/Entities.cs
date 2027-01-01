@@ -6,6 +6,14 @@ sealed class Account
     public string Email { get; set; } = "";
     public string EmailKey { get; set; } = "";
     public string PasswordHash { get; set; } = "";
+    public int SessionVersion { get; set; }
+    public string? MfaProtectedSecret { get; set; }
+    public string[] RecoveryCodeHashes { get; set; } = [];
+    public long LastTotpStep { get; set; } = -1;
+    public int MfaFailedAttempts { get; set; }
+    public DateTimeOffset? MfaLockedUntil { get; set; }
+    public string? MfaChallengeHash { get; set; }
+    public DateTimeOffset? MfaChallengeExpires { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
 }
 

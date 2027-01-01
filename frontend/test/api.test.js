@@ -60,3 +60,23 @@ test("Favorites use explicit idempotent updates without editing project or tag d
     ["/api/tags/tag-id/favorite", "PUT", { isFavorite: false }],
   ]);
 });
+
+test("Two-factor sign-in uses a separate verification request and never repeats the password", async (context) => {
+  const fetch = context.mock.method(globalThis, "fetch", async url => new Response(JSON.stringify(
+    url.endsWith("/login") ? {requiresTwoFactor:true} : {id:"test",email:"qa@example.invalid"})));
+  assert.deepEqual(await api.login({email:"qa@example.invalid",password:"test-only-password"}), {requiresTwoFactor:true});
+  await api.verifyFactor({code:"123456"});
+  assert.equal(fetch.mock.calls[1].arguments[0], "/api/auth/mfa/verify");
+  assert.deepEqual(JSON.parse(fetch.mock.calls[1].arguments[1].body), {code:"123456"});
+});
+
+test("Recovery codes survive failed session-token refresh after successful enablement", async context => {
+  const fetch = context.mock.method(globalThis, "fetch", async url => {
+    if (url.endsWith("/session")) throw new Error("Temporary network failure");
+    return new Response(JSON.stringify({enabled:true, recoveryCodes:["test-recovery-code"]}));
+  });
+  const result = await api.mfaEnable({password:"test-only-password",enrollment:"enrollment",code:"123456"});
+  assert.deepEqual(result.recoveryCodes, ["test-recovery-code"]);
+  assert.equal(fetch.mock.calls[0].arguments[0], "/api/auth/mfa/enable");
+  assert.equal(fetch.mock.calls[1].arguments[0], "/api/auth/session");
+});

@@ -49,6 +49,21 @@ export const api = {
   },
   login: (credentials) => authenticate("/auth/login", credentials),
   register: (credentials) => authenticate("/auth/register", credentials),
+  verifyFactor: credentials => authenticate("/auth/mfa/verify", credentials),
+  cancelFactor: () => authenticate("/auth/mfa/cancel", {}),
+  mfaStatus: () => request("/auth/mfa/status"),
+  mfaSetup: credentials => authenticate("/auth/mfa/setup", credentials),
+  mfaEnable: async credentials => {
+    const result = await authenticate("/auth/mfa/enable", credentials);
+    // The result contains one-time codes; never discard them if refreshing the token fails.
+    await api.session().catch(() => {});
+    return result;
+  },
+  mfaDisable: async credentials => {
+    const result = await authenticate("/auth/mfa/disable", credentials);
+    await api.session().catch(() => {});
+    return result;
+  },
   logout: async () => {
     await request("/auth/logout", "POST");
     csrfToken = null;

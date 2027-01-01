@@ -66,3 +66,14 @@ assert client.session()["email"] == os.environ["TASKTIE_TEST_EMAIL"]
 assert len(client.call("GET", "/workspace")["tasks"]) == 4
 print("Verified account and tasks persist after application restart.")
 PY
+
+# Verify enrollment survives a real application restart, including its protected
+# seed. Recovery state is test-only, private and removed by the existing cleanup trap.
+export TASKTIE_MFA_STATE=$(mktemp)
+trap 'rm -f "$TASKTIE_MFA_STATE"; cleanup' EXIT
+python3 api/mfa_smoke_test.py setup
+"${compose[@]}" exec -T database psql -U tasktie -d tasktie -Atc \
+  'SELECT "MfaProtectedSecret" LIKE '\''dp:%'\'' AND cardinality("RecoveryCodeHashes") = 10 FROM "Accounts" WHERE "MfaProtectedSecret" IS NOT NULL' | grep -qx t
+"${compose[@]}" restart tasktie
+wait_for_api
+python3 api/mfa_smoke_test.py verify

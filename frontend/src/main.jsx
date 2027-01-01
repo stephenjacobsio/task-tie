@@ -23,6 +23,7 @@ import { groupViewTasks, hasViewFilters, selectViewTasks } from "./viewOptions.j
 import { useTheme } from "./useTheme.js";
 import { useSession } from "./useSession.js";
 import { AuthScreen } from "./AuthScreen.jsx";
+import { MfaSettings } from "./MfaSettings.jsx";
 import { ThemeToggle, AccountMenu } from "./AccountControls.jsx";
 import "./styles.css";
 
@@ -212,7 +213,7 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
               })}
             </span>
             <ThemeToggle theme={theme} toggleTheme={toggleTheme} />
-            <AccountMenu user={user} onSignOut={onSignOut} />
+            <AccountMenu user={user} onSignOut={onSignOut} onSecurity={()=>setModal({type:"security"})} />
           </div>
         </header>
         <section className={`content${view === "calendar" ? " calendar-content" : ""}`} aria-labelledby="view-title">
@@ -382,6 +383,7 @@ function Workspace({ theme, toggleTheme, user, onSignOut, refreshSession }) {
           )}
         </section>
       </main>
+      {modal?.type === "security" && <MfaSettings onClose={()=>setModal(null)} />}
       {modal?.type === "quick-add" && <QuickCapture initial={modal.data} onSave={saveTask} onEdit={openTask} onClose={() => setModal(null)} projectName={projects.find(p => p.id === modal.data.projectId)?.name} />}
       {modal?.type === "search" && <SearchDialog tasks={tasks} projects={projects} tags={tags} onClose={() => setModal(null)} onOpenTask={openTask} onOpenProject={id => { setModal(null); select(id); }} />}
       {modal?.type === "section" && <SectionEditor initial={modal.data} onClose={()=>setModal(null)} onSave={workspace.saveSection} onDelete={workspace.deleteSection}/>}

@@ -19,6 +19,14 @@ internal static class SchemaUpgrade
                 "PasswordHash" text NOT NULL,
                 "CreatedAt" timestamp with time zone NOT NULL
             );
+            ALTER TABLE "Accounts" ADD COLUMN IF NOT EXISTS "SessionVersion" integer NOT NULL DEFAULT 0;
+            ALTER TABLE "Accounts" ADD COLUMN IF NOT EXISTS "MfaProtectedSecret" text NULL;
+            ALTER TABLE "Accounts" ADD COLUMN IF NOT EXISTS "RecoveryCodeHashes" text[] NOT NULL DEFAULT ARRAY[]::text[];
+            ALTER TABLE "Accounts" ADD COLUMN IF NOT EXISTS "LastTotpStep" bigint NOT NULL DEFAULT -1;
+            ALTER TABLE "Accounts" ADD COLUMN IF NOT EXISTS "MfaFailedAttempts" integer NOT NULL DEFAULT 0;
+            ALTER TABLE "Accounts" ADD COLUMN IF NOT EXISTS "MfaLockedUntil" timestamp with time zone NULL;
+            ALTER TABLE "Accounts" ADD COLUMN IF NOT EXISTS "MfaChallengeHash" text NULL;
+            ALTER TABLE "Accounts" ADD COLUMN IF NOT EXISTS "MfaChallengeExpires" timestamp with time zone NULL;
             CREATE UNIQUE INDEX IF NOT EXISTS "IX_Accounts_EmailKey" ON "Accounts" ("EmailKey");
             ALTER TABLE "Projects" ADD COLUMN IF NOT EXISTS "OwnerId" uuid NULL REFERENCES "Accounts" ("Id") ON DELETE RESTRICT;
             ALTER TABLE "Tasks" ADD COLUMN IF NOT EXISTS "OwnerId" uuid NULL REFERENCES "Accounts" ("Id") ON DELETE RESTRICT;
